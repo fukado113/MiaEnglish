@@ -22,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,14 +34,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mia.sunnyenglish.data.content.LessonItem
 import com.mia.sunnyenglish.data.content.TopicInfo
 import com.mia.sunnyenglish.domain.AgeStage
+import com.mia.sunnyenglish.ui.components.VocabVisualCard
 import com.mia.sunnyenglish.ui.theme.SunnyAmber
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyCoral
@@ -53,6 +52,7 @@ import com.mia.sunnyenglish.ui.theme.SunnyGreen
 fun ExploreScreen(
     topics: List<TopicInfo>,
     itemsProvider: (String) -> List<LessonItem>,
+    masteredItemIds: Set<String>,
     stage: AgeStage,
     onPlayWord: (LessonItem, Float) -> Unit,
     onPlaySentence: (LessonItem) -> Unit,
@@ -110,36 +110,20 @@ fun ExploreScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(topicItems, key = { it.id }) { item ->
-                        Card(
+                        VocabVisualCard(
+                            emoji = item.iconEmoji,
+                            baseColor = parseHexColor(item.bgColor),
+                            title = if (stage != AgeStage.STAGE_4_5) item.en else null,
+                            emojiSize = 52.sp,
+                            glowCircleSize = 78.dp,
+                            cornerRadius = 24.dp,
+                            isMastered = item.id in masteredItemIds,
                             onClick = {
                                 selectedItem = item
                                 onPlayWord(item, 1.0f)
                             },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = parseHexColor(item.bgColor)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                            modifier = Modifier.height(155.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(8.dp),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(text = item.iconEmoji, fontSize = 52.sp)
-                                if (stage != AgeStage.STAGE_4_5) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = item.en,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        color = SunnyBrown,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
+                            modifier = Modifier.height(160.dp)
+                        )
                     }
                 }
             }
@@ -154,38 +138,17 @@ fun ExploreScreen(
                 modifier = modifier.fillMaxSize()
             ) {
                 items(topics, key = { it.id }) { topic ->
-                    Card(
+                    VocabVisualCard(
+                        emoji = topic.iconEmoji,
+                        baseColor = parseHexColor(topic.bgColor),
+                        title = topic.titleVi,
+                        subtitle = if (stage != AgeStage.STAGE_4_5) topic.titleEn else null,
+                        emojiSize = 46.sp,
+                        glowCircleSize = 72.dp,
+                        cornerRadius = 26.dp,
                         onClick = { selectedTopic = topic },
-                        shape = RoundedCornerShape(26.dp),
-                        colors = CardDefaults.cardColors(containerColor = parseHexColor(topic.bgColor)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                        modifier = Modifier.height(148.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(text = topic.iconEmoji, fontSize = 46.sp)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = topic.titleVi,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = SunnyBrown,
-                                textAlign = TextAlign.Center
-                            )
-                            if (stage != AgeStage.STAGE_4_5) {
-                                Text(
-                                    text = topic.titleEn,
-                                    fontSize = 13.sp,
-                                    color = SunnyBrown.copy(alpha = 0.7f)
-                                )
-                            }
-                        }
-                    }
+                        modifier = Modifier.height(152.dp)
+                    )
                 }
             }
         }
@@ -210,13 +173,18 @@ private fun WordDetailView(
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp),
-            color = parseHexColor(item.bgColor),
+            color = Color.Transparent,
             shadowElevation = 6.dp,
             modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(parseHexColor(item.bgColor), Color.White)
+                        )
+                    )
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
@@ -230,7 +198,19 @@ private fun WordDetailView(
                     }
                 }
 
-                Text(text = item.iconEmoji, fontSize = 104.sp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(148.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color.White, Color.White.copy(alpha = 0.3f), Color.Transparent)
+                            ),
+                            CircleShape
+                        )
+                ) {
+                    Text(text = item.iconEmoji, fontSize = 98.sp)
+                }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -257,7 +237,8 @@ private fun WordDetailView(
                         Surface(
                             onClick = onPlaySentence,
                             shape = RoundedCornerShape(18.dp),
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.9f),
+                            shadowElevation = 2.dp
                         ) {
                             Text(
                                 text = "💬 ${item.sentence}",
@@ -316,7 +297,7 @@ fun PhonicsRow(phonics: String) {
                 fontWeight = FontWeight.ExtraBold,
                 color = palette[idx % palette.size],
                 modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }

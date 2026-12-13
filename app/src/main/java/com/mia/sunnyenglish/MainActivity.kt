@@ -180,6 +180,11 @@ private fun MiaSunnyApp(
     var consecutiveMissesOnWord by remember { mutableIntStateOf(0) }
     var activeSessionSeconds by remember { mutableIntStateOf(0) }
 
+    val masteryList by db.userMasteryDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val masteredItemIds = remember(masteryList) {
+        masteryList.filter { it.masteryLevel >= 1 }.map { it.itemId }.toSet()
+    }
+
     val unlockedSet = remember(profile.unlockedAccessoriesJson) {
         runCatching { Json.decodeFromString<List<String>>(profile.unlockedAccessoriesJson).toSet() }
             .getOrDefault(setOf("bow_pink"))
@@ -245,6 +250,50 @@ private fun MiaSunnyApp(
         )
     }
 
+    fun pickPraiseLine(useName: Boolean): Pair<String, String> {
+        return if (useName) {
+            val pool = listOf(
+                "audio/vi/vi_praise_name_1.ogg" to "🌟 MiA giỏi quá đi!",
+                "audio/vi/vi_praise_name_2.ogg" to "🎉 Hoan hô MiA nhé!",
+                "audio/vi/vi_praise_name_3.ogg" to "💡 MiA thông minh quá!",
+                "audio/vi/vi_praise_name_4.ogg" to "💖 MiA học giỏi thế này ba mẹ tự hào lắm luôn!",
+                "audio/vi/vi_praise_name_5.ogg" to "🥰 Ba mẹ yêu MiA nhiều lắm, con cố gắng giỏi quá!",
+                "audio/vi/vi_praise_name_6.ogg" to "🧸 MiA ơi, bạn Gấu thích học cùng con lắm!",
+                "audio/vi/vi_praise_name_7.ogg" to "🌟 MiA giỏi thật đấy, ba mẹ chắc chắn rất tự hào về con!",
+                "audio/vi/vi_praise_name_8.ogg" to "🚀 Ôi MiA tìm đúng rồi, siêu quá đi!"
+            )
+            pool[Random.nextInt(pool.size)]
+        } else {
+            val pool = listOf(
+                "audio/vi/vi_praise_1.ogg" to "🌟 Giỏi quá đi mất!",
+                "audio/vi/vi_praise_2.ogg" to "👏 Đúng rồi, con làm tốt lắm!",
+                "audio/vi/vi_praise_3.ogg" to "✨ Tuyệt vời luôn!",
+                "audio/vi/vi_praise_4.ogg" to "🎉 Hoan hô, chính xác rồi!",
+                "audio/vi/vi_praise_5.ogg" to "🏆 Xuất sắc quá đi!",
+                "audio/vi/vi_praise_6.ogg" to "⚡ Ồ, con tìm nhanh thật đấy!",
+                "audio/vi/vi_praise_7.ogg" to "💖 Ba mẹ mà thấy là tự hào lắm luôn!",
+                "audio/vi/vi_praise_8.ogg" to "🥰 Con học giỏi thế này ba mẹ yêu lắm nha!",
+                "audio/vi/vi_praise_9.ogg" to "🧸 Chính xác! Bạn Gấu vỗ tay khen con nè!",
+                "audio/vi/vi_praise_10.ogg" to "💡 Thông minh quá đi mất thôi!",
+                "audio/vi/vi_praise_11.ogg" to "🌟 Wow, con nhớ bài siêu giỏi!",
+                "audio/vi/vi_praise_12.ogg" to "⭐ Đúng rồi nè, thưởng cho con một ngôi sao lấp lánh nha!",
+                "audio/vi/vi_praise_13.ogg" to "💖 Cứ thế phát huy nhé, ba mẹ sẽ vui lắm đấy!",
+                "audio/vi/vi_praise_14.ogg" to "👌 Chuẩn không cần chỉnh luôn!"
+            )
+            pool[Random.nextInt(pool.size)]
+        }
+    }
+
+    fun pickTryAgainLine(): Pair<String, String> {
+        val pool = listOf(
+            "audio/vi/vi_try_1.ogg" to "💛 Chưa đúng rồi, nghe lại nhé!",
+            "audio/vi/vi_try_2.ogg" to "💛 Suýt đúng rồi, thử lại nha!",
+            "audio/vi/vi_try_3.ogg" to "💛 Gần đúng rồi nè, mình nghe lại một chút nha!",
+            "audio/vi/vi_try_4.ogg" to "🧸 Không sao đâu, nghe lại với bạn Gấu nhé!"
+        )
+        return pool[Random.nextInt(pool.size)]
+    }
+
     fun playBearTapLine() {
         sfxPlayer.playPop()
         val lines = listOf(
@@ -253,7 +302,11 @@ private fun MiaSunnyApp(
             "audio/vi/vi_bear_3.ogg" to "Chạm vào từng hình để nghe tiếng Anh nhé.",
             "audio/vi/vi_bear_4.ogg" to "MiA ơi, hôm nay con ngoan quá!",
             "audio/vi/vi_bear_5.ogg" to "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
-            "audio/vi/vi_bear_6.ogg" to "Mình cùng sưu tập thật nhiều ngôi sao nha!"
+            "audio/vi/vi_bear_6.ogg" to "Mình cùng sưu tập thật nhiều ngôi sao nha!",
+            "audio/vi/vi_bear_7.ogg" to "💖 Con học chăm thế này, ba mẹ thương con nhất luôn!",
+            "audio/vi/vi_bear_8.ogg" to "🌟 Mỗi ngày học một chút, MiA sẽ nói tiếng Anh siêu giỏi!",
+            "audio/vi/vi_bear_9.ogg" to "🧸 Bạn Gấu lúc nào cũng ở đây chơi cùng con nè!",
+            "audio/vi/vi_bear_10.ogg" to "🌸 Mình cùng trồng thật nhiều hoa trong vườn nha!"
         )
         val (path, text) = lines[bearTapIndex % lines.size]
         bearTapIndex++
@@ -405,6 +458,7 @@ private fun MiaSunnyApp(
                         AppScreen.EXPLORE -> ExploreScreen(
                             topics = repository.topics,
                             itemsProvider = { topicId -> repository.itemsForTopic(topicId) },
+                            masteredItemIds = masteredItemIds,
                             stage = stage,
                             onPlayWord = { item, speedMult ->
                                 sfxPlayer.playPop()
@@ -444,17 +498,13 @@ private fun MiaSunnyApp(
                                     repository.recordPracticeResult(answeredItem.id, passed = true, score = 100, starsAwarded = 1)
                                 }
                                 val useName = nameGuard.shouldIncludeName()
-                                val praiseAsset = if (useName) {
-                                    "audio/vi/vi_praise_name_${Random.nextInt(1, 4)}.ogg"
-                                } else {
-                                    "audio/vi/vi_praise_${Random.nextInt(1, 7)}.ogg"
-                                }
-                                val nextLeadVi = "audio/vi/vi_next_${Random.nextInt(1, 5)}.ogg"
+                                val (praiseAsset, praiseBubble) = pickPraiseLine(useName)
+                                val nextLeadVi = "audio/vi/vi_next_${Random.nextInt(1, 7)}.ogg"
                                 val nextIdx = (srsQueue.indexOfFirst { it.id == answeredItem.id } + 1) % srsQueue.size
                                 val nextItem = srsQueue[nextIdx]
                                 val enLead = if (Random.nextBoolean()) "audio/en/en_lead_where.ogg" else "audio/en/en_lead_find.ogg"
 
-                                bearBubble = "🎉 Giỏi quá! Tiếp theo là ${nextItem.en}!"
+                                bearBubble = praiseBubble
                                 // Exact sequence required by spec:
                                 // [Praise VI] -> pauseMs -> [Next Lead VI] -> pauseMs -> [Where is/Find] -> 300ms -> [Word]
                                 audioSequencer.playSequence(
@@ -468,8 +518,8 @@ private fun MiaSunnyApp(
                             },
                             onWrongAnswer = { target ->
                                 sfxPlayer.playGentle()
-                                val tryAsset = "audio/vi/vi_try_${Random.nextInt(1, 3)}.ogg"
-                                bearBubble = "💛 Nghe lại nhé!"
+                                val (tryAsset, tryBubble) = pickTryAgainLine()
+                                bearBubble = tryBubble
                                 audioSequencer.playSequence(
                                     listOf(
                                         AudioStep(tryAsset, 450L, profile.viSpeed),
@@ -524,13 +574,9 @@ private fun MiaSunnyApp(
                                         sfxPlayer.playChime()
                                         consecutiveMissesOnWord = 0
                                         repository.recordPracticeResult(item.id, passed = true, score = grade.score, starsAwarded = 2)
-                                        val praise = if (nameGuard.shouldIncludeName()) {
-                                            "audio/vi/vi_praise_name_${Random.nextInt(1, 4)}.ogg"
-                                        } else {
-                                            "audio/vi/vi_praise_${Random.nextInt(1, 7)}.ogg"
-                                        }
-                                        bearBubble = "🌟 MiA nói chuẩn quá!"
-                                        audioSequencer.playSingle(praise, speed = profile.viSpeed)
+                                        val (praiseAsset, praiseBubble) = pickPraiseLine(nameGuard.shouldIncludeName())
+                                        bearBubble = praiseBubble
+                                        audioSequencer.playSingle(praiseAsset, speed = profile.viSpeed)
                                     }
 
                                     GradeOutcome.TRY_AGAIN -> {

@@ -40,34 +40,55 @@ VI_SCRIPTS = {
     "vi_bye_1.ogg": "Tạm biệt Mi A nhé.",
     "vi_bye_2.ogg": "Hôm nay con học rất là giỏi.",
     "vi_bye_3.ogg": "Bây giờ mình nghỉ mắt, hẹn gặp lại vào ngày mai nha!",
-    # Praise WITHOUT name (6 phrases)
-    "vi_praise_1.ogg": "Giỏi quá!",
-    "vi_praise_2.ogg": "Đúng rồi!",
+    # Praise WITHOUT name (14 phrases)
+    "vi_praise_1.ogg": "Giỏi quá đi mất!",
+    "vi_praise_2.ogg": "Đúng rồi, con làm tốt lắm!",
     "vi_praise_3.ogg": "Tuyệt vời luôn!",
-    "vi_praise_4.ogg": "Hoan hô, chính xác!",
+    "vi_praise_4.ogg": "Hoan hô, chính xác rồi!",
     "vi_praise_5.ogg": "Xuất sắc quá đi!",
-    "vi_praise_6.ogg": "Ồ, tìm nhanh thật đấy!",
-    # Praise WITH name (3 phrases - max once per 3-4 turns)
+    "vi_praise_6.ogg": "Ồ, con tìm nhanh thật đấy!",
+    "vi_praise_7.ogg": "Ba mẹ mà thấy là tự hào lắm luôn!",
+    "vi_praise_8.ogg": "Con học giỏi thế này ba mẹ yêu lắm nha!",
+    "vi_praise_9.ogg": "Chính xác! Bạn Gấu vỗ tay khen con nè!",
+    "vi_praise_10.ogg": "Thông minh quá đi mất thôi!",
+    "vi_praise_11.ogg": "Wow, con nhớ bài siêu giỏi!",
+    "vi_praise_12.ogg": "Đúng rồi nè, thưởng cho con một ngôi sao lấp lánh nha!",
+    "vi_praise_13.ogg": "Cứ thế phát huy nhé, ba mẹ sẽ vui lắm đấy!",
+    "vi_praise_14.ogg": "Chuẩn không cần chỉnh luôn!",
+    # Praise WITH name (8 phrases - max once per 3-4 turns)
     "vi_praise_name_1.ogg": "Mi A giỏi quá đi!",
     "vi_praise_name_2.ogg": "Hoan hô Mi A nhé!",
     "vi_praise_name_3.ogg": "Mi A thông minh quá!",
-    # Transition leads (4 phrases - NO name)
+    "vi_praise_name_4.ogg": "Mi A học giỏi thế này ba mẹ tự hào lắm luôn!",
+    "vi_praise_name_5.ogg": "Ba mẹ yêu Mi A nhiều lắm, con cố gắng giỏi quá!",
+    "vi_praise_name_6.ogg": "Mi A ơi, bạn Gấu thích học cùng con lắm!",
+    "vi_praise_name_7.ogg": "Mi A giỏi thật đấy, ba mẹ chắc chắn rất tự hào về con!",
+    "vi_praise_name_8.ogg": "Ôi Mi A tìm đúng rồi, siêu quá đi!",
+    # Transition leads (6 phrases - NO name)
     "vi_next_1.ogg": "Làm câu tiếp theo nhé.",
     "vi_next_2.ogg": "Mình sang câu mới nào.",
     "vi_next_3.ogg": "Thử thêm một hình nữa nha.",
     "vi_next_4.ogg": "Nghe kỹ câu tiếp theo nhé.",
-    # Try again (2 phrases)
+    "vi_next_5.ogg": "Mình cùng khám phá hình tiếp theo nha.",
+    "vi_next_6.ogg": "Xem câu này có làm khó được con không nhé!",
+    # Try again (4 phrases)
     "vi_try_1.ogg": "Chưa đúng rồi, nghe lại nhé.",
     "vi_try_2.ogg": "Suýt đúng rồi, thử lại nha.",
+    "vi_try_3.ogg": "Gần đúng rồi nè, mình nghe lại một chút nha.",
+    "vi_try_4.ogg": "Không sao đâu, nghe lại với bạn Gấu nhé.",
     # Effort star
     "vi_effort_star.ogg": "Cố gắng tốt lắm! Mình thử từ tiếp theo nhé.",
-    # Sunny Bear taps (6 rotating phrases)
+    # Sunny Bear taps (10 rotating phrases)
     "vi_bear_1.ogg": "Hi hi, nhột quá đi!",
     "vi_bear_2.ogg": "Bạn Gấu thích học cùng con lắm!",
     "vi_bear_3.ogg": "Chạm vào từng hình để nghe tiếng Anh nhé.",
     "vi_bear_4.ogg": "Mi A ơi, hôm nay con ngoan quá!",
     "vi_bear_5.ogg": "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
     "vi_bear_6.ogg": "Mình cùng sưu tập thật nhiều ngôi sao nha!",
+    "vi_bear_7.ogg": "Con học chăm thế này, ba mẹ thương con nhất luôn!",
+    "vi_bear_8.ogg": "Mỗi ngày học một chút, Mi A sẽ nói tiếng Anh siêu giỏi!",
+    "vi_bear_9.ogg": "Bạn Gấu lúc nào cũng ở đây chơi cùng con nè!",
+    "vi_bear_10.ogg": "Mình cùng trồng thật nhiều hoa trong vườn nha!",
     # Speak mode prompts
     "vi_speak_prompt.ogg": "Con bấm nút micro rồi đọc to nhé!",
     "vi_speak_try_1.ogg": "Gần đúng rồi! Con nghe lại rồi đọc chậm theo nhé.",

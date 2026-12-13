@@ -1,6 +1,7 @@
 package com.mia.sunnyenglish.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,17 +39,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mia.sunnyenglish.data.content.LessonItem
 import com.mia.sunnyenglish.domain.AgeStage
+import com.mia.sunnyenglish.ui.components.CardFeedbackState
+import com.mia.sunnyenglish.ui.components.VocabVisualCard
 import com.mia.sunnyenglish.ui.theme.SunnyAmber
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyCoral
 import com.mia.sunnyenglish.ui.theme.SunnyGreen
 import com.mia.sunnyenglish.ui.theme.SunnySky
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
  * 2x2 Picture Quiz mode:
- * Follows strict audio flow: [Praise VI] -> pause -> [Lead VI] -> pause -> [Where is/Find] -> 300ms -> [Word].
- * Never shows red X; gives gentle retry encouragement.
+ * - Highlights correct card with +1 Star & confetti for ~1.1s before advancing
+ * - Gentle wobble on miss (never a red X)
+ * - Star progress dots at the top
  */
 @Composable
 fun QuizScreen(
@@ -62,9 +68,13 @@ fun QuizScreen(
 ) {
     if (queue.isEmpty() || allItems.size < 4) return
 
+    val scope = rememberCoroutineScope()
     var questionIndex by remember { mutableIntStateOf(0) }
     var showConfetti by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
+    var celebratingId by remember { mutableStateOf<String?>(null) }
+    var retryId by remember { mutableStateOf<String?>(null) }
+    var retryCounter by remember { mutableIntStateOf(0) }
 
     val target = queue[questionIndex % queue.size]
     val options = remember(questionIndex, target.id) {
@@ -75,6 +85,8 @@ fun QuizScreen(
     LaunchedEffect(questionIndex) {
         showConfetti = false
         locked = false
+        celebratingId = null
+        retryId = null
         if (questionIndex == 0) {
             onAskQuestionAudio(target)
         }
@@ -87,32 +99,72 @@ fun QuizScreen(
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Replay question button
-            Button(
-                onClick = { onAskQuestionAudio(target) },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
-                modifier = Modifier.height(58.dp)
+            // Top bar: Star progress dots + Replay question button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Nghe lại",
-                    tint = SunnyBrown,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe lại: ${target.en}?",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SunnyBrown
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val totalDots = 8
+                    val filled = questionIndex % totalDots
+                    for (i in 0 until totalDots) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (i == filled) 16.dp else 11.dp)
+                                .background(
+                                    color = when {
+                                        i < filled -> SunnyGreen
+                                        i == filled -> SunnyAmber
+                                        else -> Color(0xFFE0D7C6)
+                                    },
+                                    shape = CircleShape
+                                )
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = { onAskQuestionAudio(target) },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
+                    modifier = Modifier.height(54.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = "Nghe lại",
+                        tint = SunnyBrown,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe lại: ${target.en}?",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SunnyBrown
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFFFF3E0)
+                ) {
+                    Text(
+                        text = "Câu ${questionIndex + 1}",
+                        fontWeight = FontWeight.Bold,
+                        color = SunnyBrown,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
 
-            // 2x2 Picture Cards
+            // 2x2 Rich Visual Cards
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -128,42 +180,41 @@ fun QuizScreen(
                     ) {
                         for (col in 0..1) {
                             val option = options[row * 2 + col]
-                            Card(
+                            val fbState = when {
+                                celebratingId == option.id -> CardFeedbackState.CORRECT_CELEBRATE
+                                retryId == option.id -> CardFeedbackState.GENTLE_RETRY
+                                else -> CardFeedbackState.NORMAL
+                            }
+                            VocabVisualCard(
+                                emoji = option.iconEmoji,
+                                baseColor = parseHexColor(option.bgColor),
+                                title = if (stage == AgeStage.STAGE_8_10) option.en else null,
+                                emojiSize = 76.sp,
+                                glowCircleSize = 114.dp,
+                                cornerRadius = 30.dp,
+                                feedbackState = fbState,
+                                retryTrigger = if (retryId == option.id) retryCounter else 0,
                                 onClick = {
-                                    if (locked) return@Card
+                                    if (locked) return@VocabVisualCard
                                     if (option.id == target.id) {
                                         locked = true
+                                        celebratingId = option.id
                                         showConfetti = true
                                         onCorrectAnswer(target)
-                                        questionIndex++
+                                        scope.launch {
+                                            delay(1100L)
+                                            questionIndex++
+                                        }
                                     } else {
+                                        retryId = option.id
+                                        retryCounter++
                                         onWrongAnswer(target)
                                     }
                                 },
-                                shape = RoundedCornerShape(30.dp),
-                                colors = CardDefaults.cardColors(containerColor = parseHexColor(option.bgColor)),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.Center,
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(text = option.iconEmoji, fontSize = 74.sp)
-                                    if (stage == AgeStage.STAGE_8_10) {
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = option.en,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = SunnyBrown
-                                        )
-                                    }
-                                }
-                            }
+                            )
                         }
                     }
                 }
@@ -180,7 +231,7 @@ fun QuizScreen(
 fun ConfettiOverlay(modifier: Modifier = Modifier) {
     val particles = remember {
         val colors = listOf(SunnyAmber, SunnyGreen, SunnyCoral, SunnySky, Color(0xFFE91E63))
-        List(36) {
+        List(42) {
             Triple(
                 Random.nextFloat(),
                 Random.nextFloat(),
