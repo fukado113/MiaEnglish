@@ -9,4 +9,5 @@
 .externalNativeBuild
 .cxx
 *.jks
+!app/mia-release.jks
 *.keystore
