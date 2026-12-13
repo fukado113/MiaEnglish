@@ -18,13 +18,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mia.sunnyenglish.BuildConfig
 import com.mia.sunnyenglish.data.db.SpeechAttemptEntity
 import com.mia.sunnyenglish.data.db.UserProfileEntity
 import com.mia.sunnyenglish.domain.AgeStage
@@ -43,6 +47,8 @@ import com.mia.sunnyenglish.ui.theme.SunnyAmber
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyGreen
 import com.mia.sunnyenglish.ui.theme.SunnySky
+import com.mia.sunnyenglish.update.AppUpdater
+import com.mia.sunnyenglish.update.UpdateCheckResult
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -63,6 +69,17 @@ fun ParentDashboardScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        isCheckingUpdate = true
+        updateResult = AppUpdater.checkLatestRelease()
+        isCheckingUpdate = false
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -252,6 +269,114 @@ fun ParentDashboardScreen(
                     if (backupStatus != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(backupStatus!!, color = SunnyGreen, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        // GitHub Release Auto-Updater
+        item {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "🔄 Cập nhật ứng dụng (GitHub)",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = SunnyBrown
+                            )
+                            Text(
+                                text = "Phiên bản hiện tại: v${BuildConfig.VERSION_NAME}",
+                                fontSize = 14.sp,
+                                color = Color.Gray
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (!isCheckingUpdate && !isDownloadingUpdate) {
+                                    scope.launch {
+                                        isCheckingUpdate = true
+                                        downloadError = null
+                                        updateResult = AppUpdater.checkLatestRelease()
+                                        isCheckingUpdate = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(if (isCheckingUpdate) "Đang kiểm tra..." else "🔍 Kiểm tra bản mới")
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    when (val res = updateResult) {
+                        is UpdateCheckResult.UpdateAvailable -> {
+                            Text(
+                                text = "✨ Đã có bản mới ${res.latestTag}!",
+                                fontWeight = FontWeight.Bold,
+                                color = SunnyGreen,
+                                fontSize = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (isDownloadingUpdate) {
+                                LinearProgressIndicator(
+                                    progress = { downloadProgress },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Đang tải bản cập nhật: ${(downloadProgress * 100).toInt()}%",
+                                    fontSize = 14.sp,
+                                    color = SunnyBrown
+                                )
+                            } else {
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            isDownloadingUpdate = true
+                                            downloadProgress = 0f
+                                            downloadError = null
+                                            val result = AppUpdater.downloadAndInstall(
+                                                context = context,
+                                                downloadUrl = res.downloadUrl,
+                                                onProgress = { p -> downloadProgress = p }
+                                            )
+                                            isDownloadingUpdate = false
+                                            result.onFailure {
+                                                downloadError = "Lỗi tải bản cập nhật: ${it.message}"
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber)
+                                ) {
+                                    Text("⬇️ Tải & Cài đặt bản ${res.latestTag}", color = SunnyBrown, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        is UpdateCheckResult.UpToDate -> {
+                            Text("✅ Ứng dụng đang ở phiên bản mới nhất (${res.currentVersion}).", color = SunnyGreen)
+                        }
+
+                        is UpdateCheckResult.Error -> {
+                            Text("ℹ️ ${res.message}", color = Color.Gray, fontSize = 14.sp)
+                        }
+
+                        null -> {}
+                    }
+
+                    if (downloadError != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(downloadError!!, color = Color.Red, fontSize = 14.sp)
                     }
                 }
             }

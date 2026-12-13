@@ -10,12 +10,15 @@ android {
     namespace = "com.mia.sunnyenglish"
     compileSdk = 35
 
+    val ciVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+    val ciVersionName = System.getenv("VERSION_NAME") ?: "1.0.$ciVersionCode"
+
     defaultConfig {
         applicationId = "com.mia.sunnyenglish"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciVersionCode
+        versionName = ciVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -24,9 +27,19 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("mia-release.jks")
+            storePassword = System.getenv("KEYSTORE_PASS") ?: "miasunny2026"
+            keyAlias = System.getenv("KEY_ALIAS") ?: "mia_sunny"
+            keyPassword = System.getenv("KEY_PASS") ?: "miasunny2026"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -48,6 +61,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     androidResources {
