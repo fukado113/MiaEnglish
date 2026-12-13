@@ -1,0 +1,712 @@
+package com.mia.sunnyenglish
+
+import android.content.pm.ActivityInfo
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mia.sunnyenglish.audio.AudioSequencer
+import com.mia.sunnyenglish.audio.AudioStep
+import com.mia.sunnyenglish.audio.NameFrequencyGuard
+import com.mia.sunnyenglish.audio.SfxPlayer
+import com.mia.sunnyenglish.data.backup.BackupManager
+import com.mia.sunnyenglish.data.content.LessonItem
+import com.mia.sunnyenglish.data.content.LessonRepository
+import com.mia.sunnyenglish.data.db.AppDatabase
+import com.mia.sunnyenglish.data.db.SpeechAttemptEntity
+import com.mia.sunnyenglish.data.db.UserProfileEntity
+import com.mia.sunnyenglish.domain.AgeStage
+import com.mia.sunnyenglish.speech.AudioRecorderManager
+import com.mia.sunnyenglish.speech.GradeOutcome
+import com.mia.sunnyenglish.speech.KidPronunciationScorer
+import com.mia.sunnyenglish.speech.SherpaSpeechEngine
+import com.mia.sunnyenglish.ui.components.BearMood
+import com.mia.sunnyenglish.ui.components.ParentGateDialog
+import com.mia.sunnyenglish.ui.components.SunnyBearMascot
+import com.mia.sunnyenglish.ui.components.TopBar
+import com.mia.sunnyenglish.ui.screens.ExploreScreen
+import com.mia.sunnyenglish.ui.screens.GardenScreen
+import com.mia.sunnyenglish.ui.screens.HomeDestination
+import com.mia.sunnyenglish.ui.screens.HomeScreen
+import com.mia.sunnyenglish.ui.screens.ParentDashboardScreen
+import com.mia.sunnyenglish.ui.screens.QuizScreen
+import com.mia.sunnyenglish.ui.screens.SleepOverlayScreen
+import com.mia.sunnyenglish.ui.screens.SpeakScreen
+import com.mia.sunnyenglish.ui.theme.SunnyAmber
+import com.mia.sunnyenglish.ui.theme.SunnyBrown
+import com.mia.sunnyenglish.ui.theme.SunnyCream
+import com.mia.sunnyenglish.ui.theme.SunnyEnglishTheme
+import com.mia.sunnyenglish.ui.theme.SunnyGreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.random.Random
+
+private enum class AppScreen {
+    HOME,
+    EXPLORE,
+    QUIZ,
+    SPEAK,
+    GARDEN,
+    PARENT_DASHBOARD
+}
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var db: AppDatabase
+    private lateinit var repository: LessonRepository
+    private lateinit var backupManager: BackupManager
+    private lateinit var audioSequencer: AudioSequencer
+    private lateinit var sfxPlayer: SfxPlayer
+    private lateinit var nameGuard: NameFrequencyGuard
+    private lateinit var speechEngine: SherpaSpeechEngine
+    private lateinit var recorderManager: AudioRecorderManager
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+
+        db = AppDatabase.getInstance(applicationContext)
+        repository = LessonRepository(applicationContext, db)
+        backupManager = BackupManager(db)
+        audioSequencer = AudioSequencer(applicationContext)
+        sfxPlayer = SfxPlayer(applicationContext)
+        nameGuard = NameFrequencyGuard(minTurnsBetweenName = 3)
+        speechEngine = SherpaSpeechEngine(applicationContext)
+        recorderManager = AudioRecorderManager(applicationContext)
+
+        setContent {
+            SunnyEnglishTheme {
+                MiaSunnyApp(
+                    repository = repository,
+                    db = db,
+                    backupManager = backupManager,
+                    audioSequencer = audioSequencer,
+                    sfxPlayer = sfxPlayer,
+                    nameGuard = nameGuard,
+                    speechEngine = speechEngine,
+                    recorderManager = recorderManager
+                )
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        audioSequencer.release()
+        sfxPlayer.release()
+        speechEngine.release()
+        recorderManager.release()
+    }
+}
+
+@Composable
+private fun MiaSunnyApp(
+    repository: LessonRepository,
+    db: AppDatabase,
+    backupManager: BackupManager,
+    audioSequencer: AudioSequencer,
+    sfxPlayer: SfxPlayer,
+    nameGuard: NameFrequencyGuard,
+    speechEngine: SherpaSpeechEngine,
+    recorderManager: AudioRecorderManager
+) {
+    val scope = rememberCoroutineScope()
+
+    var audioUnlocked by remember { mutableStateOf(false) }
+    var currentScreen by remember { mutableStateOf(AppScreen.HOME) }
+    var showParentGate by remember { mutableStateOf(false) }
+    var isSleeping by remember { mutableStateOf(false) }
+
+    var bearMood by remember { mutableStateOf(BearMood.IDLE) }
+    var bearBubble by remember { mutableStateOf("Chào MiA! Mình cùng học tiếng Anh nhé!") }
+    var bearTapIndex by remember { mutableIntStateOf(0) }
+
+    val profileFlow = remember { db.userProfileDao().observeProfile() }
+    val profileState by profileFlow.collectAsStateWithLifecycle(initialValue = null)
+    val profile = profileState ?: UserProfileEntity()
+    val stage = AgeStage.fromCode(profile.stage)
+
+    val familiarCount by db.userMasteryDao().observeFamiliarCount().collectAsStateWithLifecycle(initialValue = 0)
+    val todayYmd = remember { LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    val todaySession by db.sessionLogDao().observeByDate(todayYmd).collectAsStateWithLifecycle(initialValue = null)
+    val recentAttempts by db.speechAttemptDao().observeRecent(20).collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val isAudioPlaying by audioSequencer.isPlaying.collectAsState()
+    val isRecognizerReady by speechEngine.isReady.collectAsState()
+    val isRecording by recorderManager.isRecording.collectAsState()
+    val rmsLevel by recorderManager.rmsLevel.collectAsState()
+
+    var srsQueue by remember { mutableStateOf<List<LessonItem>>(emptyList()) }
+    var lastWavPath by remember { mutableStateOf<String?>(null) }
+    var consecutiveMissesOnWord by remember { mutableIntStateOf(0) }
+    var activeSessionSeconds by remember { mutableIntStateOf(0) }
+
+    val unlockedSet = remember(profile.unlockedAccessoriesJson) {
+        runCatching { Json.decodeFromString<List<String>>(profile.unlockedAccessoriesJson).toSet() }
+            .getOrDefault(setOf("bow_pink"))
+    }
+    val equippedSet = remember(profile.equippedAccessoriesJson) {
+        runCatching { Json.decodeFromString<List<String>>(profile.equippedAccessoriesJson).toSet() }
+            .getOrDefault(setOf("bow_pink"))
+    }
+
+    LaunchedEffect(Unit) {
+        repository.ensureProfileInitialized()
+        srsQueue = repository.buildSrsQueue(25)
+        speechEngine.initInBackground()
+    }
+
+    // Eye-protection session timer
+    LaunchedEffect(audioUnlocked, isSleeping, profile.sleepTimerMinutes) {
+        if (!audioUnlocked || isSleeping) return@LaunchedEffect
+        while (true) {
+            delay(1000L)
+            activeSessionSeconds++
+            if (activeSessionSeconds % 15 == 0) {
+                repository.addSessionDurationSeconds(15)
+            }
+            val limitMinutes = profile.sleepTimerMinutes
+            if (limitMinutes > 0 && activeSessionSeconds >= limitMinutes * 60) {
+                isSleeping = true
+                sfxPlayer.playLullaby()
+                audioSequencer.playSequence(
+                    listOf(
+                        AudioStep("audio/vi/vi_bye_1.ogg", 450L, profile.viSpeed),
+                        AudioStep("audio/vi/vi_bye_2.ogg", 450L, profile.viSpeed),
+                        AudioStep("audio/vi/vi_bye_3.ogg", 0L, profile.viSpeed)
+                    )
+                )
+                break
+            }
+        }
+    }
+
+    LaunchedEffect(isAudioPlaying, isRecording) {
+        bearMood = when {
+            isSleeping -> BearMood.SLEEPY
+            isRecording -> BearMood.LISTENING
+            isAudioPlaying -> BearMood.TALKING
+            else -> BearMood.IDLE
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { audioSequencer.stop() }
+    }
+
+    fun triggerSleepMode() {
+        isSleeping = true
+        sfxPlayer.playLullaby()
+        audioSequencer.playSequence(
+            listOf(
+                AudioStep("audio/vi/vi_bye_1.ogg", 450L, profile.viSpeed),
+                AudioStep("audio/vi/vi_bye_2.ogg", 450L, profile.viSpeed),
+                AudioStep("audio/vi/vi_bye_3.ogg", 0L, profile.viSpeed)
+            )
+        )
+    }
+
+    fun playBearTapLine() {
+        sfxPlayer.playPop()
+        val lines = listOf(
+            "audio/vi/vi_bear_1.ogg" to "Hi hi, nhột quá đi!",
+            "audio/vi/vi_bear_2.ogg" to "Bạn Gấu thích học cùng con lắm!",
+            "audio/vi/vi_bear_3.ogg" to "Chạm vào từng hình để nghe tiếng Anh nhé.",
+            "audio/vi/vi_bear_4.ogg" to "MiA ơi, hôm nay con ngoan quá!",
+            "audio/vi/vi_bear_5.ogg" to "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
+            "audio/vi/vi_bear_6.ogg" to "Mình cùng sưu tập thật nhiều ngôi sao nha!"
+        )
+        val (path, text) = lines[bearTapIndex % lines.size]
+        bearTapIndex++
+        bearBubble = text
+        audioSequencer.playSingle(path, speed = profile.viSpeed)
+    }
+
+    if (!audioUnlocked) {
+        WelcomeUnlockScreen(
+            equippedAccessories = equippedSet,
+            onStart = {
+                sfxPlayer.playChime()
+                audioUnlocked = true
+                audioSequencer.playSequence(
+                    listOf(
+                        AudioStep("audio/vi/vi_welcome_1.ogg", 350L, profile.viSpeed),
+                        AudioStep("audio/vi/vi_welcome_2.ogg", 0L, profile.viSpeed)
+                    )
+                )
+            }
+        )
+        return
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(SunnyCream)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopBar(
+                title = when (currentScreen) {
+                    AppScreen.HOME -> "Vườn Tiếng Anh Của MiA"
+                    AppScreen.EXPLORE -> "Khám phá từ vựng"
+                    AppScreen.QUIZ -> "Tìm hình đúng"
+                    AppScreen.SPEAK -> "Bé Tập Nói"
+                    AppScreen.GARDEN -> "Vườn Hoa & Tủ Đồ"
+                    AppScreen.PARENT_DASHBOARD -> "Bảng Điều Khiển Phụ Huynh"
+                },
+                stars = profile.stars,
+                showBack = currentScreen != AppScreen.HOME,
+                showTitleText = stage != AgeStage.STAGE_4_5 || currentScreen == AppScreen.PARENT_DASHBOARD,
+                onBack = {
+                    sfxPlayer.playPop()
+                    audioSequencer.stop()
+                    currentScreen = AppScreen.HOME
+                },
+                onGoodbyeClick = { triggerSleepMode() },
+                onParentGateClick = {
+                    sfxPlayer.playPop()
+                    if (currentScreen == AppScreen.PARENT_DASHBOARD) {
+                        currentScreen = AppScreen.HOME
+                    } else {
+                        showParentGate = true
+                    }
+                }
+            )
+
+            // 2-Column Fixed Landscape Layout
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Left Column: 270dp Sunny Bear Companion
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = Color(0xFFFFF1D6),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .width(270.dp)
+                        .fillMaxHeight()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = bearBubble,
+                                modifier = Modifier.padding(14.dp),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SunnyBrown,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        SunnyBearMascot(
+                            mood = bearMood,
+                            equippedAccessories = equippedSet,
+                            size = 180.dp,
+                            onClick = { playBearTapLine() }
+                        )
+
+                        Button(
+                            onClick = {
+                                sfxPlayer.playPop()
+                                scope.launch {
+                                    srsQueue = repository.buildSrsQueue(25)
+                                    currentScreen = AppScreen.SPEAK
+                                }
+                            },
+                            shape = RoundedCornerShape(22.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SunnyGreen),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "🎤 Nói chuyện với Gấu Sunny",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                // Right Column: Main Interaction Area
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = Color.White.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
+                    when (currentScreen) {
+                        AppScreen.HOME -> HomeScreen(
+                            stage = stage,
+                            onSelect = { dest ->
+                                sfxPlayer.playPop()
+                                scope.launch {
+                                    srsQueue = repository.buildSrsQueue(25)
+                                    currentScreen = when (dest) {
+                                        HomeDestination.EXPLORE -> AppScreen.EXPLORE
+                                        HomeDestination.QUIZ -> AppScreen.QUIZ
+                                        HomeDestination.SPEAK -> AppScreen.SPEAK
+                                        HomeDestination.GARDEN -> AppScreen.GARDEN
+                                    }
+                                }
+                            }
+                        )
+
+                        AppScreen.EXPLORE -> ExploreScreen(
+                            topics = repository.topics,
+                            itemsProvider = { topicId -> repository.itemsForTopic(topicId) },
+                            stage = stage,
+                            onPlayWord = { item, speedMult ->
+                                sfxPlayer.playPop()
+                                bearBubble = "${item.iconEmoji} ${item.en}!"
+                                audioSequencer.playSingle(
+                                    assetPath = item.audioEn,
+                                    speed = (profile.enSpeed * speedMult).coerceIn(0.6f, 1.3f)
+                                )
+                            },
+                            onPlaySentence = { item ->
+                                sfxPlayer.playPop()
+                                audioSequencer.playSingle(
+                                    assetPath = item.audioSentence,
+                                    speed = profile.enSpeed
+                                )
+                            }
+                        )
+
+                        AppScreen.QUIZ -> QuizScreen(
+                            allItems = repository.items,
+                            queue = srsQueue,
+                            stage = stage,
+                            onAskQuestionAudio = { target ->
+                                val lead = if (Random.nextBoolean()) "audio/en/en_lead_where.ogg" else "audio/en/en_lead_find.ogg"
+                                bearBubble = "🔍 ${target.en} ở đâu nhỉ?"
+                                audioSequencer.playSequence(
+                                    listOf(
+                                        AudioStep(lead, 300L, profile.enSpeed),
+                                        AudioStep(target.audioEn, 0L, profile.enSpeed)
+                                    )
+                                )
+                            },
+                            onCorrectAnswer = { answeredItem ->
+                                sfxPlayer.playChime()
+                                bearMood = BearMood.CELEBRATING
+                                scope.launch {
+                                    repository.recordPracticeResult(answeredItem.id, passed = true, score = 100, starsAwarded = 1)
+                                }
+                                val useName = nameGuard.shouldIncludeName()
+                                val praiseAsset = if (useName) {
+                                    "audio/vi/vi_praise_name_${Random.nextInt(1, 4)}.ogg"
+                                } else {
+                                    "audio/vi/vi_praise_${Random.nextInt(1, 7)}.ogg"
+                                }
+                                val nextLeadVi = "audio/vi/vi_next_${Random.nextInt(1, 5)}.ogg"
+                                val nextIdx = (srsQueue.indexOfFirst { it.id == answeredItem.id } + 1) % srsQueue.size
+                                val nextItem = srsQueue[nextIdx]
+                                val enLead = if (Random.nextBoolean()) "audio/en/en_lead_where.ogg" else "audio/en/en_lead_find.ogg"
+
+                                bearBubble = "🎉 Giỏi quá! Tiếp theo là ${nextItem.en}!"
+                                // Exact sequence required by spec:
+                                // [Praise VI] -> pauseMs -> [Next Lead VI] -> pauseMs -> [Where is/Find] -> 300ms -> [Word]
+                                audioSequencer.playSequence(
+                                    listOf(
+                                        AudioStep(praiseAsset, profile.pauseMs, profile.viSpeed),
+                                        AudioStep(nextLeadVi, profile.pauseMs, profile.viSpeed),
+                                        AudioStep(enLead, 300L, profile.enSpeed),
+                                        AudioStep(nextItem.audioEn, 0L, profile.enSpeed)
+                                    )
+                                )
+                            },
+                            onWrongAnswer = { target ->
+                                sfxPlayer.playGentle()
+                                val tryAsset = "audio/vi/vi_try_${Random.nextInt(1, 3)}.ogg"
+                                bearBubble = "💛 Nghe lại nhé!"
+                                audioSequencer.playSequence(
+                                    listOf(
+                                        AudioStep(tryAsset, 450L, profile.viSpeed),
+                                        AudioStep(target.audioEn, 0L, profile.enSpeed * 0.85f)
+                                    )
+                                )
+                            }
+                        )
+
+                        AppScreen.SPEAK -> SpeakScreen(
+                            queue = srsQueue,
+                            stage = stage,
+                            isRecognizerReady = isRecognizerReady,
+                            isRecording = isRecording,
+                            rmsLevel = rmsLevel,
+                            lastWavPath = lastWavPath,
+                            onPlayTargetAudio = { item, mult ->
+                                val asset = if (stage == AgeStage.STAGE_8_10) item.audioSentence else item.audioEn
+                                audioSequencer.playSingle(asset, speed = profile.enSpeed * mult)
+                            },
+                            onPlayRecordedWav = { path ->
+                                audioSequencer.playSingle(path, speed = 1.0f, isLocalFile = true)
+                            },
+                            onRecordAndScore = { item ->
+                                audioSequencer.stop()
+                                sfxPlayer.playPop()
+                                val recorded = recorderManager.recordUntilSilence()
+                                lastWavPath = recorded.wavFilePath
+
+                                val recognizedText = speechEngine.transcribe(recorded.samples)
+                                val targetText = if (stage == AgeStage.STAGE_8_10) item.sentence else item.en
+                                val grade = KidPronunciationScorer.evaluate(
+                                    target = targetText,
+                                    recognized = recognizedText,
+                                    stage = stage,
+                                    consecutiveMissesOnWord = consecutiveMissesOnWord
+                                )
+
+                                db.speechAttemptDao().insert(
+                                    SpeechAttemptEntity(
+                                        itemId = item.id,
+                                        timestamp = System.currentTimeMillis(),
+                                        recognizedText = recognizedText,
+                                        score = grade.score,
+                                        passed = grade.passed,
+                                        wavFilePath = recorded.wavFilePath
+                                    )
+                                )
+
+                                when (grade.outcome) {
+                                    GradeOutcome.GREAT -> {
+                                        sfxPlayer.playChime()
+                                        consecutiveMissesOnWord = 0
+                                        repository.recordPracticeResult(item.id, passed = true, score = grade.score, starsAwarded = 2)
+                                        val praise = if (nameGuard.shouldIncludeName()) {
+                                            "audio/vi/vi_praise_name_${Random.nextInt(1, 4)}.ogg"
+                                        } else {
+                                            "audio/vi/vi_praise_${Random.nextInt(1, 7)}.ogg"
+                                        }
+                                        bearBubble = "🌟 MiA nói chuẩn quá!"
+                                        audioSequencer.playSingle(praise, speed = profile.viSpeed)
+                                    }
+
+                                    GradeOutcome.TRY_AGAIN -> {
+                                        sfxPlayer.playGentle()
+                                        consecutiveMissesOnWord++
+                                        bearBubble = "💛 Nghe Gấu đọc chậm rồi thử lại nha!"
+                                        val targetAudio = if (stage == AgeStage.STAGE_8_10) item.audioSentence else item.audioEn
+                                        audioSequencer.playSequence(
+                                            listOf(
+                                                AudioStep("audio/vi/vi_speak_try_1.ogg", 450L, profile.viSpeed),
+                                                AudioStep(targetAudio, 0L, 0.8f)
+                                            )
+                                        )
+                                    }
+
+                                    GradeOutcome.EFFORT_STAR -> {
+                                        sfxPlayer.playChime()
+                                        consecutiveMissesOnWord = 0
+                                        repository.recordPracticeResult(item.id, passed = false, score = grade.score, starsAwarded = 1)
+                                        bearBubble = "⭐ Tặng con 1 Sao Cố Gắng nè!"
+                                        audioSequencer.playSingle("audio/vi/vi_effort_star.ogg", speed = profile.viSpeed)
+                                    }
+                                }
+                                recognizedText to grade
+                            },
+                            onMoveNextWord = {
+                                consecutiveMissesOnWord = 0
+                            }
+                        )
+
+                        AppScreen.GARDEN -> GardenScreen(
+                            stars = profile.stars,
+                            plantedFlowers = profile.plantedFlowers,
+                            unlockedAccessories = unlockedSet,
+                            equippedAccessories = equippedSet,
+                            onPlantFlower = {
+                                if (profile.stars >= 2) {
+                                    sfxPlayer.playChime()
+                                    bearBubble = "🌸 Hoa nở đẹp quá MiA ơi!"
+                                    scope.launch {
+                                        db.userProfileDao().upsert(
+                                            profile.copy(
+                                                stars = profile.stars - 2,
+                                                plantedFlowers = profile.plantedFlowers + 1
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onUnlockOrToggleAccessory = { acc ->
+                                sfxPlayer.playPop()
+                                scope.launch {
+                                    if (acc.id in unlockedSet) {
+                                        val nextEquipped = if (acc.id in equippedSet) {
+                                            equippedSet - acc.id
+                                        } else {
+                                            equippedSet + acc.id
+                                        }
+                                        db.userProfileDao().upsert(
+                                            profile.copy(equippedAccessoriesJson = Json.encodeToString(nextEquipped.toList()))
+                                        )
+                                    } else if (profile.stars >= acc.costStars) {
+                                        val nextUnlocked = unlockedSet + acc.id
+                                        val nextEquipped = equippedSet + acc.id
+                                        db.userProfileDao().upsert(
+                                            profile.copy(
+                                                stars = profile.stars - acc.costStars,
+                                                unlockedAccessoriesJson = Json.encodeToString(nextUnlocked.toList()),
+                                                equippedAccessoriesJson = Json.encodeToString(nextEquipped.toList())
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        )
+
+                        AppScreen.PARENT_DASHBOARD -> ParentDashboardScreen(
+                            profile = profile,
+                            familiarCount = familiarCount,
+                            todayDurationSec = todaySession?.durationSec ?: 0,
+                            recentAttempts = recentAttempts,
+                            onUpdateProfile = { updated ->
+                                scope.launch { db.userProfileDao().upsert(updated) }
+                            },
+                            onPlaySampleSequence = {
+                                audioSequencer.playSequence(
+                                    listOf(
+                                        AudioStep("audio/vi/vi_praise_1.ogg", profile.pauseMs, profile.viSpeed),
+                                        AudioStep("audio/vi/vi_next_1.ogg", profile.pauseMs, profile.viSpeed),
+                                        AudioStep("audio/en/en_lead_where.ogg", 300L, profile.enSpeed),
+                                        AudioStep("audio/en/apple.ogg", 0L, profile.enSpeed)
+                                    )
+                                )
+                            },
+                            onTestSleepMode = { triggerSleepMode() },
+                            onPlayAttemptWav = { path ->
+                                audioSequencer.playSingle(path, speed = 1.0f, isLocalFile = true)
+                            },
+                            onExportBackupJson = { backupManager.exportToJson() },
+                            onImportBackupJson = { raw -> backupManager.importFromJson(raw) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showParentGate) {
+            ParentGateDialog(
+                onDismiss = { showParentGate = false },
+                onUnlocked = {
+                    showParentGate = false
+                    currentScreen = AppScreen.PARENT_DASHBOARD
+                }
+            )
+        }
+
+        if (isSleeping) {
+            SleepOverlayScreen(
+                equippedAccessories = equippedSet,
+                onWakeUp = {
+                    activeSessionSeconds = 0
+                    isSleeping = false
+                    sfxPlayer.playChime()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun WelcomeUnlockScreen(
+    equippedAccessories: Set<String>,
+    onStart: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SunnyCream),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            SunnyBearMascot(
+                mood = BearMood.CELEBRATING,
+                equippedAccessories = equippedAccessories,
+                size = 220.dp
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "MiA's Sunny English 🌻",
+                style = MaterialTheme.typography.displaySmall,
+                color = SunnyBrown
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Vườn Tiếng Anh 100% Offline Của Bé MiA",
+                fontSize = 20.sp,
+                color = SunnyBrown.copy(alpha = 0.8f)
+            )
+            Spacer(modifier = Modifier.height(26.dp))
+            Button(
+                onClick = onStart,
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
+                modifier = Modifier.height(72.dp)
+            ) {
+                Text(
+                    text = "🌞 Chạm để bắt đầu chơi!",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = SunnyBrown,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+            }
+        }
+    }
+}

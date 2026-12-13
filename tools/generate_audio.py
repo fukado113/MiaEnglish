@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""
+Generate all offline OGG (Opus 32kbps, Mono, 24kHz) audio assets for MiA's Sunny English.
+Uses edge-tts (vi-VN-HoaiMyNeural & en-US-AnaNeural) and ffmpeg.
+Also synthesizes gentle SFX chimes (pop.ogg, chime.ogg, gentle.ogg, lullaby.ogg) via ffmpeg.
+"""
+
+import asyncio
+import json
+import math
+import os
+import struct
+import subprocess
+import tempfile
+import wave
+from pathlib import Path
+
+import edge_tts
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "app" / "src" / "main" / "assets"
+LESSONS_JSON = ASSETS / "lessons.json"
+AUDIO_EN = ASSETS / "audio" / "en"
+AUDIO_VI = ASSETS / "audio" / "vi"
+AUDIO_SFX = ASSETS / "audio" / "sfx"
+
+VI_VOICE = "vi-VN-HoaiMyNeural"
+VI_RATE = "-12%"
+VI_PITCH = "+2Hz"
+
+EN_VOICE = "en-US-AnaNeural"
+EN_RATE = "-20%"
+EN_SENTENCE_RATE = "-12%"
+
+VI_SCRIPTS = {
+    # Welcome
+    "vi_welcome_1.ogg": "Chào Mi A nhé!",
+    "vi_welcome_2.ogg": "Hôm nay mình cùng chơi tiếng Anh với bạn Gấu nha.",
+    # Goodbye / Sleep (3 beats)
+    "vi_bye_1.ogg": "Tạm biệt Mi A nhé.",
+    "vi_bye_2.ogg": "Hôm nay con học rất là giỏi.",
+    "vi_bye_3.ogg": "Bây giờ mình nghỉ mắt, hẹn gặp lại vào ngày mai nha!",
+    # Praise WITHOUT name (6 phrases)
+    "vi_praise_1.ogg": "Giỏi quá!",
+    "vi_praise_2.ogg": "Đúng rồi!",
+    "vi_praise_3.ogg": "Tuyệt vời luôn!",
+    "vi_praise_4.ogg": "Hoan hô, chính xác!",
+    "vi_praise_5.ogg": "Xuất sắc quá đi!",
+    "vi_praise_6.ogg": "Ồ, tìm nhanh thật đấy!",
+    # Praise WITH name (3 phrases - max once per 3-4 turns)
+    "vi_praise_name_1.ogg": "Mi A giỏi quá đi!",
+    "vi_praise_name_2.ogg": "Hoan hô Mi A nhé!",
+    "vi_praise_name_3.ogg": "Mi A thông minh quá!",
+    # Transition leads (4 phrases - NO name)
+    "vi_next_1.ogg": "Làm câu tiếp theo nhé.",
+    "vi_next_2.ogg": "Mình sang câu mới nào.",
+    "vi_next_3.ogg": "Thử thêm một hình nữa nha.",
+    "vi_next_4.ogg": "Nghe kỹ câu tiếp theo nhé.",
+    # Try again (2 phrases)
+    "vi_try_1.ogg": "Chưa đúng rồi, nghe lại nhé.",
+    "vi_try_2.ogg": "Suýt đúng rồi, thử lại nha.",
+    # Effort star
+    "vi_effort_star.ogg": "Cố gắng tốt lắm! Mình thử từ tiếp theo nhé.",
+    # Sunny Bear taps (6 rotating phrases)
+    "vi_bear_1.ogg": "Hi hi, nhột quá đi!",
+    "vi_bear_2.ogg": "Bạn Gấu thích học cùng con lắm!",
+    "vi_bear_3.ogg": "Chạm vào từng hình để nghe tiếng Anh nhé.",
+    "vi_bear_4.ogg": "Mi A ơi, hôm nay con ngoan quá!",
+    "vi_bear_5.ogg": "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
+    "vi_bear_6.ogg": "Mình cùng sưu tập thật nhiều ngôi sao nha!",
+    # Speak mode prompts
+    "vi_speak_prompt.ogg": "Con bấm nút micro rồi đọc to nhé!",
+    "vi_speak_try_1.ogg": "Gần đúng rồi! Con nghe lại rồi đọc chậm theo nhé.",
+    "vi_speak_sample_seq.ogg": "Đây là giọng mẫu để ba mẹ kiểm tra nhịp ngắt câu.",
+}
+
+EN_LEADS = {
+    "en_lead_where.ogg": "Where is",
+    "en_lead_find.ogg": "Find",
+}
+
+
+def convert_to_ogg(input_path: Path, output_path: Path) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-loglevel", "error",
+        "-i", str(input_path),
+        "-c:a", "libopus",
+        "-b:a", "32k",
+        "-ac", "1",
+        "-ar", "24000",
+        str(output_path),
+    ]
+    subprocess.run(cmd, check=True)
+
+
+async def synth_one(sem: asyncio.Semaphore, text: str, voice: str, rate: str, pitch: str, out_ogg: Path, tmp_dir: Path) -> None:
+    if out_ogg.exists() and out_ogg.stat().st_size > 200:
+        return
+    async with sem:
+        mp3_path = tmp_dir / (out_ogg.stem + ".mp3")
+        kwargs = {"text": text, "voice": voice, "rate": rate}
+        if pitch:
+            kwargs["pitch"] = pitch
+        for attempt in range(3):
+            try:
+                communicate = edge_tts.Communicate(**kwargs)
+                await communicate.save(str(mp3_path))
+                convert_to_ogg(mp3_path, out_ogg)
+                if mp3_path.exists():
+                    mp3_path.unlink()
+                return
+            except Exception as e:
+                if attempt == 2:
+                    raise RuntimeError(f"Failed TTS for {out_ogg.name}: {e}") from e
+                await asyncio.sleep(1.0 + attempt)
+
+
+def write_synth_wav(path: Path, notes: list[tuple[float, float, float]], sample_rate: int = 24000) -> None:
+    """Synthesize soft sine/bell tones into a WAV file."""
+    samples = []
+    for freq, dur_sec, amp in notes:
+        n = int(sample_rate * dur_sec)
+        for i in range(n):
+            t = i / sample_rate
+            env = math.sin(math.pi * min(1.0, t / 0.02)) * math.exp(-3.5 * t / dur_sec)
+            val = amp * env * (0.8 * math.sin(2 * math.pi * freq * t) + 0.2 * math.sin(4 * math.pi * freq * t))
+            samples.append(max(-32767, min(32767, int(val * 32767))))
+    with wave.open(str(path), "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+
+
+def generate_sfx(tmp_dir: Path) -> None:
+    AUDIO_SFX.mkdir(parents=True, exist_ok=True)
+    sfx_defs = {
+        "pop.ogg": [(660.0, 0.06, 0.35), (880.0, 0.07, 0.25)],
+        "chime.ogg": [(523.25, 0.12, 0.35), (659.25, 0.12, 0.35), (783.99, 0.15, 0.35), (1046.5, 0.30, 0.40)],
+        "gentle.ogg": [(440.0, 0.16, 0.28), (523.25, 0.22, 0.25)],
+        "lullaby.ogg": [(523.25, 0.35, 0.22), (440.0, 0.35, 0.22), (392.0, 0.45, 0.22), (329.63, 0.60, 0.20)],
+    }
+    for name, notes in sfx_defs.items():
+        out_ogg = AUDIO_SFX / name
+        if out_ogg.exists() and out_ogg.stat().st_size > 200:
+            continue
+        wav_path = tmp_dir / f"{name}.wav"
+        write_synth_wav(wav_path, notes)
+        convert_to_ogg(wav_path, out_ogg)
+        if wav_path.exists():
+            wav_path.unlink()
+
+
+async def main() -> None:
+    with open(LESSONS_JSON, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    items = data["items"]
+    print(f"Loaded {len(items)} vocabulary items.")
+
+    sem = asyncio.Semaphore(6)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        generate_sfx(tmp_dir)
+        print("SFX generated.")
+
+        tasks = []
+        for fname, text in VI_SCRIPTS.items():
+            tasks.append(synth_one(sem, text, VI_VOICE, VI_RATE, VI_PITCH, AUDIO_VI / fname, tmp_dir))
+
+        for fname, text in EN_LEADS.items():
+            tasks.append(synth_one(sem, text, EN_VOICE, EN_RATE, "", AUDIO_EN / fname, tmp_dir))
+
+        for item in items:
+            item_id = item["id"]
+            tasks.append(synth_one(sem, item["en"], EN_VOICE, EN_RATE, "", AUDIO_EN / f"{item_id}.ogg", tmp_dir))
+            tasks.append(synth_one(sem, item["sentence"], EN_VOICE, EN_SENTENCE_RATE, "", AUDIO_EN / f"{item_id}_sent.ogg", tmp_dir))
+
+        print(f"Synthesizing {len(tasks)} TTS audio files...")
+        await asyncio.gather(*tasks)
+        print("All audio files generated successfully!")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
