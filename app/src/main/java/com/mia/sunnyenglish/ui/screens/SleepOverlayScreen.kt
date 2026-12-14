@@ -48,7 +48,8 @@ fun SleepOverlayScreen(
             SunnyBearMascot(
                 mood = BearMood.SLEEPY,
                 equippedAccessories = equippedAccessories,
-                size = 210.dp
+                overrideAssetPath = "mia/mia_sleep_bear.webp",
+                size = 240.dp
             )
             Spacer(modifier = Modifier.height(18.dp))
             Text(

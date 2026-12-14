@@ -19,14 +19,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,10 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mia.sunnyenglish.audio.AudioSequencer
 import com.mia.sunnyenglish.audio.AudioStep
@@ -112,6 +117,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        AppUpdater.cleanupCachedUpdates(applicationContext)
 
         db = AppDatabase.getInstance(applicationContext)
         repository = LessonRepository(applicationContext, db)
@@ -280,12 +286,33 @@ private fun MiaSunnyApp(
 
     var celebrateTick by remember { mutableIntStateOf(0) }
     var isCelebratingHold by remember { mutableStateOf(false) }
+    var tapMiaPose by remember { mutableStateOf<String?>(null) }
+    var tapMiaTick by remember { mutableIntStateOf(0) }
+    var quizRetryMiaTick by remember { mutableIntStateOf(0) }
+    var isQuizRetryMia by remember { mutableStateOf(false) }
+    var showQuickUpdateDialog by remember { mutableStateOf(false) }
+    var gateOpensQuickUpdate by remember { mutableStateOf(false) }
 
     LaunchedEffect(celebrateTick) {
         if (celebrateTick > 0) {
             isCelebratingHold = true
             delay(2000L)
             isCelebratingHold = false
+        }
+    }
+
+    LaunchedEffect(tapMiaTick) {
+        if (tapMiaTick > 0) {
+            delay(2400L)
+            tapMiaPose = null
+        }
+    }
+
+    LaunchedEffect(quizRetryMiaTick) {
+        if (quizRetryMiaTick > 0) {
+            isQuizRetryMia = true
+            delay(1800L)
+            isQuizRetryMia = false
         }
     }
 
@@ -298,6 +325,20 @@ private fun MiaSunnyApp(
             currentScreen == AppScreen.SPEAK -> BearMood.ENCOURAGING
             else -> BearMood.IDLE
         }
+    }
+
+    val companionOverrideAsset: String? = when {
+        currentScreen == AppScreen.GARDEN -> null // Always show Sunny Bear with 8 equippable accessories in Wardrobe
+        isCelebratingHold -> when (celebrateTick % 3) {
+            0 -> "mia/mia_highfive_bear.webp"
+            1 -> "mia/mia_celebrate.webp"
+            else -> null // Bear jumping with A+ trophy
+        }
+        tapMiaPose != null -> tapMiaPose
+        isQuizRetryMia -> "mia/mia_think.webp"
+        currentScreen == AppScreen.SPEAK && isRecording -> "mia/mia_sing.webp"
+        currentScreen == AppScreen.EXPLORE && isAudioPlaying -> "mia/mia_read_bear.webp"
+        else -> null
     }
 
     DisposableEffect(Unit) {
@@ -379,6 +420,9 @@ private fun MiaSunnyApp(
             "audio/vi/vi_bear_10.ogg" to "🌸 Mình cùng trồng thật nhiều bông hoa xinh trong vườn nha!"
         )
         val (path, text) = lines[bearTapIndex % lines.size]
+        val tapPoses = listOf("mia/mia_hug_bear.webp", "mia/mia_wave.webp", "mia/mia_highfive_bear.webp", null)
+        tapMiaPose = tapPoses[bearTapIndex % tapPoses.size]
+        tapMiaTick++
         bearTapIndex++
         bearBubble = text
         audioSequencer.playSingle(path, speed = profile.viSpeed)
@@ -430,6 +474,7 @@ private fun MiaSunnyApp(
                 },
                 onUpdateClick = {
                     sfxPlayer.playPop()
+                    gateOpensQuickUpdate = true
                     showParentGate = true
                 },
                 onGoodbyeClick = { triggerSleepMode() },
@@ -438,6 +483,7 @@ private fun MiaSunnyApp(
                     if (currentScreen == AppScreen.PARENT_DASHBOARD) {
                         currentScreen = AppScreen.HOME
                     } else {
+                        gateOpensQuickUpdate = false
                         showParentGate = true
                     }
                 }
@@ -450,7 +496,7 @@ private fun MiaSunnyApp(
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Left Column: 290dp Sunny Bear Companion (Bear enlarged +50% to 270dp)
+                // Left Column: 290dp Sunny Bear & MiA Companion (enlarged +50% to 270dp)
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = Color(0xFFFFF1D6),
@@ -491,6 +537,7 @@ private fun MiaSunnyApp(
                             SunnyBearMascot(
                                 mood = bearMood,
                                 equippedAccessories = equippedSet,
+                                overrideAssetPath = companionOverrideAsset,
                                 size = 270.dp,
                                 onClick = { playBearTapLine() }
                             )
@@ -635,6 +682,7 @@ private fun MiaSunnyApp(
                             },
                             onWrongAnswer = { target ->
                                 sfxPlayer.playGentle()
+                                quizRetryMiaTick++
                                 val (tryAsset, tryBubble) = pickTryAgainLine()
                                 bearBubble = tryBubble
                                 audioSequencer.playSequence(
@@ -828,8 +876,18 @@ private fun MiaSunnyApp(
                 onDismiss = { showParentGate = false },
                 onUnlocked = {
                     showParentGate = false
-                    currentScreen = AppScreen.PARENT_DASHBOARD
+                    if (gateOpensQuickUpdate) {
+                        showQuickUpdateDialog = true
+                    } else {
+                        currentScreen = AppScreen.PARENT_DASHBOARD
+                    }
                 }
+            )
+        }
+
+        if (showQuickUpdateDialog) {
+            QuickUpdateDialog(
+                onDismiss = { showQuickUpdateDialog = false }
             )
         }
 
@@ -842,6 +900,112 @@ private fun MiaSunnyApp(
                     sfxPlayer.playChime()
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun QuickUpdateDialog(
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var isChecking by remember { mutableStateOf(true) }
+    var isDownloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        isChecking = true
+        result = AppUpdater.checkLatestRelease()
+        isChecking = false
+    }
+
+    Dialog(onDismissRequest = { if (!isDownloading) onDismiss() }) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = Color.White,
+            shadowElevation = 8.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "🔄 Cập Nhật Trực Tiếp",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = SunnyBrown
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Bản hiện tại: v${BuildConfig.VERSION_NAME} • Không lưu thừa file trong Downloads",
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (val r = result) {
+                    null -> Text("Đang kiểm tra phiên bản mới trên GitHub...", color = SunnyBrown)
+                    is UpdateCheckResult.UpToDate -> {
+                        Text("✅ Ứng dụng đang ở bản mới nhất (${r.currentVersion})!", color = SunnyGreen, fontWeight = FontWeight.Bold)
+                    }
+                    is UpdateCheckResult.Error -> {
+                        Text("ℹ️ ${r.message}", color = Color.Gray, textAlign = TextAlign.Center)
+                    }
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        Text("✨ Đã có bản mới ${r.latestTag}!", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = SunnyGreen)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        if (isDownloading) {
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Đang tải vào bộ nhớ tạm: ${(progress * 100).toInt()}%", color = SunnyBrown)
+                        } else {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        isDownloading = true
+                                        errorMsg = null
+                                        val res = AppUpdater.downloadAndInstall(
+                                            context = context,
+                                            downloadUrl = r.downloadUrl,
+                                            onProgress = { p -> progress = p }
+                                        )
+                                        isDownloading = false
+                                        res.onFailure { errorMsg = "Lỗi tải: ${it.message}" }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber)
+                            ) {
+                                Text("⬇️ Cài đặt bản ${r.latestTag} ngay", color = SunnyBrown, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+
+                if (errorMsg != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(errorMsg!!, color = Color.Red, fontSize = 13.sp)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    if (!isDownloading) {
+                        TextButton(onClick = onDismiss) {
+                            Text("Đóng")
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -864,7 +1028,8 @@ private fun WelcomeUnlockScreen(
             SunnyBearMascot(
                 mood = BearMood.CELEBRATING,
                 equippedAccessories = equippedAccessories,
-                size = 220.dp
+                overrideAssetPath = "mia/mia_hug_bear.webp",
+                size = 260.dp
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(

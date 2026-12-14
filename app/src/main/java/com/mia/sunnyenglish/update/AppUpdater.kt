@@ -50,6 +50,19 @@ object AppUpdater {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /**
+     * Automatically deletes any previously downloaded update APK inside app cache
+     * after the new version launches so zero extra APK files remain on the device.
+     */
+    fun cleanupCachedUpdates(context: Context) {
+        runCatching {
+            val updatesDir = File(context.cacheDir, "updates")
+            if (updatesDir.exists()) {
+                updatesDir.listFiles()?.forEach { it.delete() }
+            }
+        }
+    }
+
     suspend fun checkLatestRelease(): UpdateCheckResult = withContext(Dispatchers.IO) {
         runCatching {
             val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {

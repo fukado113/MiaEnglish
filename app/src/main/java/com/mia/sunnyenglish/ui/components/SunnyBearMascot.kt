@@ -105,6 +105,7 @@ private fun anchorForMood(mood: BearMood): PoseAnchor = when (mood) {
 fun SunnyBearMascot(
     mood: BearMood,
     equippedAccessories: Set<String> = emptySet(),
+    overrideAssetPath: String? = null,
     size: Dp = 188.dp,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -230,7 +231,7 @@ fun SunnyBearMascot(
         }
     }
 
-    val assetPath = when (mood) {
+    val assetPath = overrideAssetPath ?: when (mood) {
         BearMood.IDLE -> if (isBlinking) "bear/bear_idle_blink.webp" else "bear/bear_idle.webp"
         BearMood.TALKING -> "bear/bear_learn.webp"
         BearMood.LISTENING -> "bear/bear_think.webp"
@@ -239,7 +240,8 @@ fun SunnyBearMascot(
         BearMood.SLEEPY -> "bear/bear_sleep.webp"
     }
 
-    val anchor = anchorForMood(mood)
+    val baseAnchor = anchorForMood(mood)
+    val anchor = if (overrideAssetPath != null) baseAnchor.copy(showAccessories = false) else baseAnchor
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
