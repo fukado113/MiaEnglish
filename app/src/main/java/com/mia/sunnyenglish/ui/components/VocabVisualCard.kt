@@ -1,8 +1,12 @@
 package com.mia.sunnyenglish.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,16 +59,19 @@ import kotlin.math.roundToInt
 enum class CardFeedbackState {
     NORMAL,
     CORRECT_CELEBRATE,
-    GENTLE_RETRY
+    GENTLE_RETRY,
+    HINT_HIGHLIGHT,
+    DIMMED
 }
 
 /**
  * Rich, layered visual card for vocabulary items with:
- * - Crisp bundled Chibi/Cartoon WebP illustration loaded via Coil (with emoji fallback)
+ * - Crisp bundled Chibi/Cartoon WebP illustration loaded via Coil (86% fill, emoji fallback)
  * - Soft pastel vertical gradient + glowing backdrop circle
  * - Spring bounce scale on touch
- * - Celebration highlight (+1 Star badge & glowing green/amber border)
+ * - Celebration highlight (+1 Star badge & glowing green border)
  * - Gentle wobble on retry (never a harsh red X)
+ * - Smart Hint highlight (warm pulsing amber border + lightbulb badge) & Dimmed distractor state
  */
 @Composable
 fun VocabVisualCard(
@@ -86,9 +94,21 @@ fun VocabVisualCard(
     val isPressed by interactionSource.collectIsPressedAsState()
     var imageFailed by remember(imageAssetPath) { mutableStateOf(false) }
 
+    val hintTransition = rememberInfiniteTransition(label = "hint_pulse")
+    val hintPulse by hintTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 550),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hint_scale"
+    )
+
     val pressScale by animateFloatAsState(
         targetValue = when {
-            feedbackState == CardFeedbackState.CORRECT_CELEBRATE -> 1.05f
+            feedbackState == CardFeedbackState.CORRECT_CELEBRATE -> 1.06f
+            feedbackState == CardFeedbackState.HINT_HIGHLIGHT -> hintPulse
             isPressed -> 0.94f
             else -> 1f
         },
@@ -97,6 +117,12 @@ fun VocabVisualCard(
             stiffness = Spring.StiffnessMedium
         ),
         label = "card_scale"
+    )
+
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (feedbackState == CardFeedbackState.DIMMED) 0.35f else 1f,
+        animationSpec = tween(durationMillis = 280),
+        label = "card_alpha"
     )
 
     val shakeOffset = remember { Animatable(0f) }
@@ -111,12 +137,14 @@ fun VocabVisualCard(
 
     val border = when (feedbackState) {
         CardFeedbackState.CORRECT_CELEBRATE -> BorderStroke(4.dp, SunnyGreen)
+        CardFeedbackState.HINT_HIGHLIGHT -> BorderStroke(4.dp, SunnyAmber)
         CardFeedbackState.GENTLE_RETRY -> BorderStroke(3.dp, SunnyAmber)
-        CardFeedbackState.NORMAL -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f))
+        else -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f))
     }
 
     val gradientColors = when (feedbackState) {
         CardFeedbackState.CORRECT_CELEBRATE -> listOf(Color(0xFFE8F5E9), Color(0xFFC8E6C9))
+        CardFeedbackState.HINT_HIGHLIGHT -> listOf(Color(0xFFFFF8E1), Color(0xFFFFECB3))
         else -> listOf(baseColor, Color.White.copy(alpha = 0.95f))
     }
 
@@ -127,10 +155,15 @@ fun VocabVisualCard(
         border = border,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) 8.dp else 4.dp
+            defaultElevation = when (feedbackState) {
+                CardFeedbackState.CORRECT_CELEBRATE, CardFeedbackState.HINT_HIGHLIGHT -> 8.dp
+                CardFeedbackState.DIMMED -> 1.dp
+                else -> 4.dp
+            }
         ),
         modifier = modifier
             .scale(pressScale)
+            .alpha(cardAlpha)
             .offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
     ) {
         Box(
@@ -140,9 +173,16 @@ fun VocabVisualCard(
                 .padding(10.dp)
         ) {
             Text(
-                text = if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) "✨" else "•",
-                fontSize = if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) 22.sp else 16.sp,
-                color = SunnyAmber.copy(alpha = 0.7f),
+                text = when (feedbackState) {
+                    CardFeedbackState.CORRECT_CELEBRATE -> "✨"
+                    CardFeedbackState.HINT_HIGHLIGHT -> "💡"
+                    else -> "•"
+                },
+                fontSize = when (feedbackState) {
+                    CardFeedbackState.CORRECT_CELEBRATE, CardFeedbackState.HINT_HIGHLIGHT -> 22.sp
+                    else -> 16.sp
+                },
+                color = SunnyAmber.copy(alpha = 0.85f),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(4.dp)
@@ -161,6 +201,21 @@ fun VocabVisualCard(
                         fontWeight = FontWeight.ExtraBold,
                         color = SunnyBrown,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            } else if (feedbackState == CardFeedbackState.HINT_HIGHLIGHT) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SunnyAmber,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Text(
+                        text = "Đây nè!",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SunnyBrown,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             } else if (isMastered) {
@@ -189,8 +244,8 @@ fun VocabVisualCard(
                         .background(
                             brush = Brush.radialGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.92f),
-                                    Color.White.copy(alpha = 0.35f),
+                                    Color.White.copy(alpha = 0.95f),
+                                    Color.White.copy(alpha = 0.40f),
                                     Color.Transparent
                                 )
                             ),
@@ -207,8 +262,8 @@ fun VocabVisualCard(
                             contentScale = ContentScale.Fit,
                             onError = { imageFailed = true },
                             modifier = Modifier
-                                .size(glowCircleSize * 0.80f)
-                                .padding(4.dp)
+                                .size(glowCircleSize * 0.86f)
+                                .padding(3.dp)
                         )
                     } else {
                         Text(text = emoji, fontSize = emojiSize)

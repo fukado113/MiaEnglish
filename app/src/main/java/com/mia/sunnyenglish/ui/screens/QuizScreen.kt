@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mia.sunnyenglish.data.content.LessonItem
@@ -53,9 +57,9 @@ import kotlin.random.Random
 
 /**
  * 2x2 Picture Quiz mode:
- * - Uses SmartQuestionMixer (10-15 turn cooldown on correct answers, 2-turn retry on missed words)
- * - Highlights correct card with +1 Star & confetti for ~1.1s before advancing
- * - Gentle wobble on miss (never a red X)
+ * - Cross-topic distractor filtering so all 4 images are visually distinct
+ * - Smart Gentle Hint (💡 button + auto-hint after 1 miss: dims 2 distractors & glows correct card)
+ * - 5-Question Mini Treasure Chest (+3 ⭐ bonus) & Combo Streak badge to keep 4-5yo excited
  */
 @Composable
 fun QuizScreen(
@@ -65,6 +69,7 @@ fun QuizScreen(
     onAskQuestionAudio: (LessonItem) -> Unit,
     onCorrectAnswer: (LessonItem, LessonItem) -> Unit,
     onWrongAnswer: (LessonItem) -> Unit,
+    onTreasureChestBonus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (allItems.size < 4) return
@@ -78,9 +83,27 @@ fun QuizScreen(
     var retryId by remember { mutableStateOf<String?>(null) }
     var retryCounter by remember { mutableIntStateOf(0) }
 
+    // Motivation & Smart Hint states
+    var hintActive by remember { mutableStateOf(false) }
+    var dimmedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var comboStreak by remember { mutableIntStateOf(0) }
+    var chestProgress by remember { mutableIntStateOf(0) }
+    var showChestReward by remember { mutableStateOf(false) }
+
+    // Cross-topic distractors so the 4 pictures look clearly different for a 4-year-old
     val options = remember(questionIndex, currentTarget.id) {
-        val distractors = allItems.filter { it.id != currentTarget.id }.shuffled().take(3)
+        val otherTopics = allItems.filter { it.id != currentTarget.id && it.topicId != currentTarget.topicId }
+        val pool = if (otherTopics.size >= 3) otherTopics else allItems.filter { it.id != currentTarget.id }
+        val distractors = pool.shuffled().take(3)
         (distractors + currentTarget).shuffled()
+    }
+
+    fun activateHint() {
+        if (hintActive || locked) return
+        hintActive = true
+        val wrongTwo = options.filter { it.id != currentTarget.id }.shuffled().take(2).map { it.id }.toSet()
+        dimmedIds = wrongTwo
+        onAskQuestionAudio(currentTarget)
     }
 
     LaunchedEffect(questionIndex) {
@@ -88,6 +111,8 @@ fun QuizScreen(
         locked = false
         celebratingId = null
         retryId = null
+        hintActive = false
+        dimmedIds = emptySet()
         if (questionIndex == 0) {
             onAskQuestionAudio(currentTarget)
         }
@@ -96,94 +121,128 @@ fun QuizScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar: Star progress dots + Replay question button
+            // Top bar: 5-Star Treasure Chest progress + Replay & Hint buttons + Combo badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // 5-Star Mini Treasure Chest Progress Bar
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xFFFFF8E1),
+                    shadowElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        for (i in 0 until 5) {
+                            Text(
+                                text = if (i < chestProgress) "⭐" else "⚪",
+                                fontSize = if (i < chestProgress) 18.sp else 13.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text(text = "🎁", fontSize = 22.sp)
+                    }
+                }
+
+                // Center controls: Replay Audio + Smart Hint button
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val totalDots = 8
-                    val filled = questionIndex % totalDots
-                    for (i in 0 until totalDots) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (i == filled) 16.dp else 11.dp)
-                                .background(
-                                    color = when {
-                                        i < filled -> SunnyGreen
-                                        i == filled -> SunnyAmber
-                                        else -> Color(0xFFE0D7C6)
-                                    },
-                                    shape = CircleShape
-                                )
+                    Button(
+                        onClick = { onAskQuestionAudio(currentTarget) },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Nghe lại",
+                            tint = SunnyBrown,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe: ${currentTarget.en}",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SunnyBrown
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = { activateHint() },
+                        enabled = !hintActive && !locked,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFFFFF3CD),
+                            contentColor = SunnyBrown
+                        ),
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lightbulb,
+                            contentDescription = "Gợi ý",
+                            tint = Color(0xFFF57F17),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Gợi ý",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
-                Button(
-                    onClick = { onAskQuestionAudio(currentTarget) },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
-                    modifier = Modifier.height(54.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Nghe lại",
-                        tint = SunnyBrown,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe lại: ${currentTarget.en}?",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SunnyBrown
-                    )
-                }
-
+                // Right pill: Combo streak badge or Question counter
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFFFF3E0)
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (comboStreak >= 3) Color(0xFFFFE0B2) else Color(0xFFFFF3E0)
                 ) {
                     Text(
-                        text = "Câu ${questionIndex + 1}",
-                        fontWeight = FontWeight.Bold,
-                        color = SunnyBrown,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        text = if (comboStreak >= 3) "🔥 Siêu sao x$comboStreak" else "Câu ${questionIndex + 1}",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (comboStreak >= 3) Color(0xFFE65100) else SunnyBrown,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
             }
 
-            // 2x2 Rich Visual Cards
+            // 2x2 Larger Rich Visual Cards
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 for (row in 0..1) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         for (col in 0..1) {
                             val option = options[row * 2 + col]
                             val fbState = when {
                                 celebratingId == option.id -> CardFeedbackState.CORRECT_CELEBRATE
                                 retryId == option.id -> CardFeedbackState.GENTLE_RETRY
+                                hintActive && option.id == currentTarget.id -> CardFeedbackState.HINT_HIGHLIGHT
+                                hintActive && option.id in dimmedIds -> CardFeedbackState.DIMMED
                                 else -> CardFeedbackState.NORMAL
                             }
                             VocabVisualCard(
@@ -191,8 +250,8 @@ fun QuizScreen(
                                 imageAssetPath = option.localImage.ifBlank { "images/${option.id}.webp" },
                                 baseColor = parseHexColor(option.bgColor),
                                 title = if (stage == AgeStage.STAGE_8_10) option.en else null,
-                                emojiSize = 76.sp,
-                                glowCircleSize = 124.dp,
+                                emojiSize = 80.sp,
+                                glowCircleSize = 142.dp,
                                 cornerRadius = 30.dp,
                                 feedbackState = fbState,
                                 retryTrigger = if (retryId == option.id) retryCounter else 0,
@@ -202,19 +261,47 @@ fun QuizScreen(
                                         locked = true
                                         celebratingId = option.id
                                         showConfetti = true
+                                        comboStreak++
+                                        chestProgress++
                                         mixer.recordCorrect(currentTarget.id)
                                         val nextTarget = mixer.nextQuestion()
-                                        onCorrectAnswer(currentTarget, nextTarget)
-                                        scope.launch {
-                                            delay(1100L)
-                                            currentTarget = nextTarget
-                                            questionIndex++
+
+                                        if (chestProgress >= 5) {
+                                            onTreasureChestBonus()
+                                            showChestReward = true
+                                            scope.launch {
+                                                delay(2100L)
+                                                showChestReward = false
+                                                chestProgress = 0
+                                                currentTarget = nextTarget
+                                                questionIndex++
+                                                onAskQuestionAudio(nextTarget)
+                                            }
+                                        } else {
+                                            onCorrectAnswer(currentTarget, nextTarget)
+                                            scope.launch {
+                                                delay(1100L)
+                                                currentTarget = nextTarget
+                                                questionIndex++
+                                            }
                                         }
                                     } else {
                                         retryId = option.id
                                         retryCounter++
+                                        comboStreak = 0
                                         mixer.recordIncorrect(currentTarget.id)
                                         onWrongAnswer(currentTarget)
+                                        // Automatically activate gentle visual hint after 1 miss
+                                        if (!hintActive) {
+                                            hintActive = true
+                                            val wrongTwo = options
+                                                .filter { it.id != currentTarget.id }
+                                                .sortedByDescending { it.id == option.id }
+                                                .take(2)
+                                                .map { it.id }
+                                                .toSet()
+                                            dimmedIds = wrongTwo
+                                        }
                                     }
                                 },
                                 modifier = Modifier
@@ -230,6 +317,43 @@ fun QuizScreen(
         if (showConfetti) {
             ConfettiOverlay(modifier = Modifier.fillMaxSize())
         }
+
+        if (showChestReward) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(28.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = Color(0xFFFFF8E1),
+                    shadowElevation = 10.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 36.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "🎁✨", fontSize = 72.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "MỞ RƯƠNG KHO BÁU!",
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = SunnyBrown
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "MiA siêu giỏi! Tặng thưởng +3 ⭐ lấp lánh!",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SunnyCoral,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -237,7 +361,7 @@ fun QuizScreen(
 fun ConfettiOverlay(modifier: Modifier = Modifier) {
     val particles = remember {
         val colors = listOf(SunnyAmber, SunnyGreen, SunnyCoral, SunnySky, Color(0xFFE91E63))
-        List(42) {
+        List(48) {
             Triple(
                 Random.nextFloat(),
                 Random.nextFloat(),

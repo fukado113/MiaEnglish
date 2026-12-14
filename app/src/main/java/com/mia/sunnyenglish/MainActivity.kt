@@ -577,6 +577,9 @@ private fun MiaSunnyApp(
                     when (currentScreen) {
                         AppScreen.HOME -> HomeScreen(
                             stage = stage,
+                            todayWordsPracticed = todaySession?.wordsPracticed ?: 0,
+                            streakDays = profile.streakDays,
+                            plantedFlowers = profile.plantedFlowers,
                             onSelect = { dest ->
                                 sfxPlayer.playPop()
                                 scope.launch {
@@ -598,7 +601,7 @@ private fun MiaSunnyApp(
                             stage = stage,
                             onPlayWord = { item, speedMult ->
                                 sfxPlayer.playPop()
-                                bearBubble = "${item.iconEmoji} ${item.en}!"
+                                bearBubble = "${item.iconEmoji} ${item.en} — ${item.vi}!"
                                 scope.launch {
                                     val onlinePath = onlineVoiceService.resolveOnlineOrNull(
                                         text = item.en,
@@ -691,6 +694,16 @@ private fun MiaSunnyApp(
                                         AudioStep(target.audioEn, 0L, (profile.enSpeed * 0.85f).coerceIn(0.65f, 1.2f))
                                     )
                                 )
+                            },
+                            onTreasureChestBonus = {
+                                sfxPlayer.playChime()
+                                celebrateTick++
+                                bearBubble = "🎁 Mở Rương Kho Báu! Tặng MiA +3 ⭐ siêu giỏi!"
+                                scope.launch {
+                                    db.userProfileDao().addStars(3)
+                                }
+                                val (praiseAsset, _) = pickPraiseLine(useName = true)
+                                audioSequencer.playSingle(praiseAsset, speed = profile.viSpeed)
                             }
                         )
 

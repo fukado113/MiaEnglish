@@ -128,7 +128,7 @@ fun ParentDashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                KpiCard("Từ đã quen", "$familiarCount / 200", "📚", Modifier.weight(1f))
+                KpiCard("Từ đã quen", "$familiarCount / 230", "📚", Modifier.weight(1f))
                 KpiCard("Học hôm nay", "${todayDurationSec / 60} phút", "⏱️", Modifier.weight(1f))
                 KpiCard("Chuỗi ngày", "${profile.streakDays} ngày", "🔥", Modifier.weight(1f))
                 KpiCard("Tổng sao", "${profile.stars} ⭐", "🌟", Modifier.weight(1f))
