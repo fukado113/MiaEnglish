@@ -306,32 +306,30 @@ private fun MiaSunnyApp(
     fun pickPraiseLine(useName: Boolean): Pair<String, String> {
         return if (useName) {
             val pool = listOf(
-                "audio/vi/vi_praise_name_1.ogg" to "🌟 MiA giỏi quá đi!",
-                "audio/vi/vi_praise_name_2.ogg" to "🎉 Hoan hô MiA nhé!",
-                "audio/vi/vi_praise_name_3.ogg" to "💡 MiA thông minh quá!",
-                "audio/vi/vi_praise_name_4.ogg" to "💖 MiA học giỏi thế này ba mẹ tự hào lắm luôn!",
-                "audio/vi/vi_praise_name_5.ogg" to "🥰 Ba mẹ yêu MiA nhiều lắm, con cố gắng giỏi quá!",
-                "audio/vi/vi_praise_name_6.ogg" to "🧸 MiA ơi, bạn Gấu thích học cùng con lắm!",
-                "audio/vi/vi_praise_name_7.ogg" to "🌟 MiA giỏi thật đấy, ba mẹ chắc chắn rất tự hào về con!",
-                "audio/vi/vi_praise_name_8.ogg" to "🚀 Ôi MiA tìm đúng rồi, siêu quá đi!"
+                "audio/vi/vi_praise_name_1.ogg" to "🌟 Oa, MiA giỏi quá đi mất!",
+                "audio/vi/vi_praise_name_2.ogg" to "🎉 Hoan hô MiA nhé! Con làm đúng rồi nè.",
+                "audio/vi/vi_praise_name_3.ogg" to "💡 Ồ, MiA của ba mẹ thông minh quá đi!",
+                "audio/vi/vi_praise_name_4.ogg" to "💖 MiA học giỏi thế này, ba mẹ tự hào lắm luôn đó!",
+                "audio/vi/vi_praise_name_5.ogg" to "🥰 Ôi, ba mẹ yêu MiA nhiều lắm! Con cố gắng học giỏi quá!",
+                "audio/vi/vi_praise_name_6.ogg" to "🧸 MiA ơi, bạn Gấu thích học tiếng Anh cùng con lắm!",
+                "audio/vi/vi_praise_name_7.ogg" to "🌟 MiA giỏi thật đấy! Ba mẹ chắc chắn rất tự hào về con.",
+                "audio/vi/vi_praise_name_8.ogg" to "🚀 Ôi, MiA tìm đúng rồi, siêu quá đi mất!"
             )
             pool[Random.nextInt(pool.size)]
         } else {
             val pool = listOf(
-                "audio/vi/vi_praise_1.ogg" to "🌟 Giỏi quá đi mất!",
-                "audio/vi/vi_praise_2.ogg" to "👏 Đúng rồi, con làm tốt lắm!",
-                "audio/vi/vi_praise_3.ogg" to "✨ Tuyệt vời luôn!",
-                "audio/vi/vi_praise_4.ogg" to "🎉 Hoan hô, chính xác rồi!",
-                "audio/vi/vi_praise_5.ogg" to "🏆 Xuất sắc quá đi!",
-                "audio/vi/vi_praise_6.ogg" to "⚡ Ồ, con tìm nhanh thật đấy!",
-                "audio/vi/vi_praise_7.ogg" to "💖 Ba mẹ mà thấy là tự hào lắm luôn!",
-                "audio/vi/vi_praise_8.ogg" to "🥰 Con học giỏi thế này ba mẹ yêu lắm nha!",
-                "audio/vi/vi_praise_9.ogg" to "🧸 Chính xác! Bạn Gấu vỗ tay khen con nè!",
-                "audio/vi/vi_praise_10.ogg" to "💡 Thông minh quá đi mất thôi!",
-                "audio/vi/vi_praise_11.ogg" to "🌟 Wow, con nhớ bài siêu giỏi!",
-                "audio/vi/vi_praise_12.ogg" to "⭐ Đúng rồi nè, thưởng cho con một ngôi sao lấp lánh nha!",
-                "audio/vi/vi_praise_13.ogg" to "💖 Cứ thế phát huy nhé, ba mẹ sẽ vui lắm đấy!",
-                "audio/vi/vi_praise_14.ogg" to "👌 Chuẩn không cần chỉnh luôn!"
+                "audio/vi/vi_praise_1.ogg" to "🌟 Oa, giỏi quá đi mất thôi!",
+                "audio/vi/vi_praise_2.ogg" to "👏 Đúng rồi nè! Con làm tốt lắm nha.",
+                "audio/vi/vi_praise_3.ogg" to "✨ Ồ, tuyệt vời luôn nè! Con giỏi thật đấy.",
+                "audio/vi/vi_praise_4.ogg" to "🎉 Hoan hô, chính xác luôn rồi!",
+                "audio/vi/vi_praise_5.ogg" to "🏆 Oa, xuất sắc quá đi mất!",
+                "audio/vi/vi_praise_6.ogg" to "⚡ Ồ, con tìm nhanh và chính xác thật đấy!",
+                "audio/vi/vi_praise_7.ogg" to "💖 Chà, ba mẹ mà thấy là tự hào về con lắm luôn đó!",
+                "audio/vi/vi_praise_8.ogg" to "🥰 Con học giỏi thế này, ba mẹ yêu con lắm nha!",
+                "audio/vi/vi_praise_9.ogg" to "🧸 Chính xác rồi! Bạn Gấu vỗ tay khen con nè!",
+                "audio/vi/vi_praise_10.ogg" to "💡 Ồ, con thông minh quá đi mất thôi!",
+                "audio/vi/vi_praise_11.ogg" to "⭐ Đúng rồi nè! Thưởng cho con một ngôi sao lấp lánh nha.",
+                "audio/vi/vi_praise_12.ogg" to "💖 Cứ thế phát huy nhé, ba mẹ sẽ vui và tự hào lắm đấy!"
             )
             pool[Random.nextInt(pool.size)]
         }
@@ -339,15 +337,15 @@ private fun MiaSunnyApp(
 
     fun pickTryAgainLine(): Pair<String, String> {
         val pool = listOf(
-            "audio/vi/vi_try_1.ogg" to "💛 Chưa đúng rồi, mình nghe lại nhé!",
-            "audio/vi/vi_try_2.ogg" to "💛 Suýt đúng rồi, thử lại nha con!",
-            "audio/vi/vi_try_3.ogg" to "💛 Gần đúng rồi nè, mình nghe lại một chút nha!",
-            "audio/vi/vi_try_4.ogg" to "🧸 Không sao đâu, nghe lại với bạn Gấu nhé!",
-            "audio/vi/vi_try_5.ogg" to "🌟 Con cố gắng lắm rồi, thử lại một lần nữa nha!",
-            "audio/vi/vi_try_6.ogg" to "💛 Ôi nhầm một xíu thôi, con chọn lại nhé!",
-            "audio/vi/vi_try_7.ogg" to "🧸 Bạn Gấu tin con làm được mà, nghe kỹ lại nha!",
-            "audio/vi/vi_try_8.ogg" to "🌸 Chậm lại một chút rồi nghe lại cùng Gấu nhé!",
-            "audio/vi/vi_try_9.ogg" to "🥰 Con ngoan lắm, mình nghe lại từ này nha!",
+            "audio/vi/vi_try_1.ogg" to "💛 Ưm, chưa đúng rồi nè. Không sao đâu, mình nghe lại nhé!",
+            "audio/vi/vi_try_2.ogg" to "💛 Ồ, suýt nữa là đúng rồi đó! Con thử lại nha.",
+            "audio/vi/vi_try_3.ogg" to "💛 Gần đúng rồi nè, mình nghe lại một chút nha con.",
+            "audio/vi/vi_try_4.ogg" to "🧸 Không sao đâu, con nghe lại cùng bạn Gấu nhé!",
+            "audio/vi/vi_try_5.ogg" to "🌟 Con cố gắng lắm rồi! Mình thử lại một lần nữa nha.",
+            "audio/vi/vi_try_6.ogg" to "💛 Á à, nhầm một xíu thôi, con chọn lại nhé!",
+            "audio/vi/vi_try_7.ogg" to "🧸 Bạn Gấu tin con làm được mà, con nghe kỹ lại nha!",
+            "audio/vi/vi_try_8.ogg" to "🌸 Chậm lại một chút, rồi nghe lại cùng bạn Gấu nhé.",
+            "audio/vi/vi_try_9.ogg" to "🥰 Con ngoan lắm, mình cùng nghe lại từ này nha.",
             "audio/vi/vi_try_10.ogg" to "💖 Không sao hết, ba mẹ vẫn khen con vì con chịu khó thử nè!"
         )
         return pool[Random.nextInt(pool.size)]
@@ -356,16 +354,16 @@ private fun MiaSunnyApp(
     fun playBearTapLine() {
         sfxPlayer.playPop()
         val lines = listOf(
-            "audio/vi/vi_bear_1.ogg" to "Hi hi, nhột quá đi!",
-            "audio/vi/vi_bear_2.ogg" to "Bạn Gấu thích học cùng con lắm!",
-            "audio/vi/vi_bear_3.ogg" to "Chạm vào từng hình để nghe tiếng Anh nhé.",
-            "audio/vi/vi_bear_4.ogg" to "MiA ơi, hôm nay con ngoan quá!",
-            "audio/vi/vi_bear_5.ogg" to "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
-            "audio/vi/vi_bear_6.ogg" to "Mình cùng sưu tập thật nhiều ngôi sao nha!",
-            "audio/vi/vi_bear_7.ogg" to "💖 Con học chăm thế này, ba mẹ thương con nhất luôn!",
-            "audio/vi/vi_bear_8.ogg" to "🌟 Mỗi ngày học một chút, MiA sẽ nói tiếng Anh siêu giỏi!",
+            "audio/vi/vi_bear_1.ogg" to "😄 Hi hi, nhột quá đi mất thôi!",
+            "audio/vi/vi_bear_2.ogg" to "🧸 Bạn Gấu thích học tiếng Anh cùng con lắm đó!",
+            "audio/vi/vi_bear_3.ogg" to "👆 Con chạm vào từng hình để nghe tiếng Anh nhé.",
+            "audio/vi/vi_bear_4.ogg" to "🥰 MiA ơi, hôm nay con ngoan quá đi!",
+            "audio/vi/vi_bear_5.ogg" to "📣 Cố lên nhé, bạn Gấu luôn cổ vũ cho con ở đây nè!",
+            "audio/vi/vi_bear_6.ogg" to "⭐ Mình cùng sưu tập thật nhiều ngôi sao lấp lánh nha!",
+            "audio/vi/vi_bear_7.ogg" to "💖 Con học chăm thế này, ba mẹ thương con nhất trên đời luôn!",
+            "audio/vi/vi_bear_8.ogg" to "🌟 Mỗi ngày học một chút, MiA sẽ nói tiếng Anh siêu giỏi luôn đó!",
             "audio/vi/vi_bear_9.ogg" to "🧸 Bạn Gấu lúc nào cũng ở đây chơi cùng con nè!",
-            "audio/vi/vi_bear_10.ogg" to "🌸 Mình cùng trồng thật nhiều hoa trong vườn nha!"
+            "audio/vi/vi_bear_10.ogg" to "🌸 Mình cùng trồng thật nhiều bông hoa xinh trong vườn nha!"
         )
         val (path, text) = lines[bearTapIndex % lines.size]
         bearTapIndex++

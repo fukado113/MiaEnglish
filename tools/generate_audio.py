@@ -28,7 +28,7 @@ AUDIO_VI = ASSETS / "audio" / "vi"
 AUDIO_SFX = ASSETS / "audio" / "sfx"
 AUDIO_BGM = ASSETS / "audio" / "bgm"
 
-VIENEU_VOICE = "Ngọc Huyền"
+VIENEU_VOICE = "Ngọc Linh"
 
 EN_VOICE = "en-US-AnaNeural"
 EN_RATE = "-24%"
@@ -36,74 +36,74 @@ EN_SENTENCE_RATE = "-15%"
 
 VI_SCRIPTS = {
     # Welcome
-    "vi_welcome_1.ogg": "Chào Mi A yêu dấu nhé!",
-    "vi_welcome_2.ogg": "Hôm nay mình cùng chơi tiếng Anh với bạn Gấu nha.",
+    "vi_welcome_1.ogg": "Oa, chào Mi A yêu dấu nhé!",
+    "vi_welcome_2.ogg": "Hôm nay, mình cùng chơi tiếng Anh với bạn Gấu nha.",
     # Goodbye / Sleep (3 beats)
-    "vi_bye_1.ogg": "Tạm biệt Mi A nhé.",
-    "vi_bye_2.ogg": "Hôm nay con học rất là giỏi.",
-    "vi_bye_3.ogg": "Bây giờ mình nghỉ mắt, hẹn gặp lại vào ngày mai nha!",
-    # Praise WITHOUT name (12 phrases)
-    "vi_praise_1.ogg": "Giỏi quá đi mất!",
-    "vi_praise_2.ogg": "Đúng rồi, con làm tốt lắm!",
-    "vi_praise_3.ogg": "Tuyệt vời luôn!",
-    "vi_praise_4.ogg": "Hoan hô, chính xác rồi!",
-    "vi_praise_5.ogg": "Xuất sắc quá đi!",
-    "vi_praise_6.ogg": "Ồ, con tìm nhanh thật đấy!",
-    "vi_praise_7.ogg": "Ba mẹ mà thấy là tự hào lắm luôn!",
-    "vi_praise_8.ogg": "Con học giỏi thế này ba mẹ yêu lắm nha!",
-    "vi_praise_9.ogg": "Chính xác! Bạn Gấu vỗ tay khen con nè!",
-    "vi_praise_10.ogg": "Thông minh quá đi mất thôi!",
-    "vi_praise_11.ogg": "Đúng rồi nè, thưởng cho con một ngôi sao lấp lánh nha!",
-    "vi_praise_12.ogg": "Cứ thế phát huy nhé, ba mẹ sẽ vui lắm đấy!",
+    "vi_bye_1.ogg": "Tạm biệt Mi A yêu dấu nhé.",
+    "vi_bye_2.ogg": "Hôm nay, con học rất là ngoan và giỏi luôn đó.",
+    "vi_bye_3.ogg": "Bây giờ, mình cùng nghỉ mắt, hẹn gặp lại vào ngày mai nha!",
+    # Praise WITHOUT name (12 phrases - warm, natural pacing)
+    "vi_praise_1.ogg": "Oa, giỏi quá đi mất thôi!",
+    "vi_praise_2.ogg": "Đúng rồi nè! Con làm tốt lắm nha.",
+    "vi_praise_3.ogg": "Ồ, tuyệt vời luôn nè! Con giỏi thật đấy.",
+    "vi_praise_4.ogg": "[cười] Hoan hô, chính xác luôn rồi!",
+    "vi_praise_5.ogg": "Oa, xuất sắc quá đi mất!",
+    "vi_praise_6.ogg": "Ồ, con tìm nhanh và chính xác thật đấy!",
+    "vi_praise_7.ogg": "Chà, ba mẹ mà thấy, là tự hào về con lắm luôn đó!",
+    "vi_praise_8.ogg": "Con học giỏi thế này, ba mẹ yêu con lắm nha!",
+    "vi_praise_9.ogg": "[cười] Chính xác rồi! Bạn Gấu vỗ tay khen con nè!",
+    "vi_praise_10.ogg": "Ồ, con thông minh quá đi mất thôi!",
+    "vi_praise_11.ogg": "Đúng rồi nè! Thưởng cho con một ngôi sao lấp lánh nha.",
+    "vi_praise_12.ogg": "Cứ thế phát huy nhé, ba mẹ sẽ vui và tự hào lắm đấy!",
     # Praise WITH name (8 phrases - controlled by NameFrequencyGuard)
-    "vi_praise_name_1.ogg": "Mi A giỏi quá đi!",
-    "vi_praise_name_2.ogg": "Hoan hô Mi A nhé!",
-    "vi_praise_name_3.ogg": "Mi A thông minh quá!",
-    "vi_praise_name_4.ogg": "Mi A học giỏi thế này ba mẹ tự hào lắm luôn!",
-    "vi_praise_name_5.ogg": "Ba mẹ yêu Mi A nhiều lắm, con cố gắng giỏi quá!",
-    "vi_praise_name_6.ogg": "Mi A ơi, bạn Gấu thích học cùng con lắm!",
-    "vi_praise_name_7.ogg": "Mi A giỏi thật đấy, ba mẹ chắc chắn rất tự hào về con!",
-    "vi_praise_name_8.ogg": "Ôi Mi A tìm đúng rồi, siêu quá đi!",
-    # Transition leads (8 phrases - NO name)
-    "vi_next_1.ogg": "Làm câu tiếp theo nhé.",
-    "vi_next_2.ogg": "Mình sang câu mới nào.",
-    "vi_next_3.ogg": "Thử thêm một hình nữa nha.",
-    "vi_next_4.ogg": "Nghe kỹ câu tiếp theo nhé.",
+    "vi_praise_name_1.ogg": "[cười] Oa, Mi A giỏi quá đi mất!",
+    "vi_praise_name_2.ogg": "Hoan hô Mi A nhé! Con làm đúng rồi nè.",
+    "vi_praise_name_3.ogg": "Ồ, Mi A của ba mẹ thông minh quá đi!",
+    "vi_praise_name_4.ogg": "Mi A học giỏi thế này, ba mẹ tự hào lắm luôn đó!",
+    "vi_praise_name_5.ogg": "Ôi, ba mẹ yêu Mi A nhiều lắm! Con cố gắng học, giỏi quá đi thôi.",
+    "vi_praise_name_6.ogg": "Mi A ơi, bạn Gấu thích học tiếng Anh cùng con lắm!",
+    "vi_praise_name_7.ogg": "Mi A giỏi thật đấy! Ba mẹ chắc chắn rất tự hào về con.",
+    "vi_praise_name_8.ogg": "[cười] Ôi, Mi A tìm đúng rồi, siêu quá đi mất!",
+    # Transition leads (8 phrases - NO name, clear pause)
+    "vi_next_1.ogg": "Nào, mình làm câu tiếp theo nhé.",
+    "vi_next_2.ogg": "Bây giờ, mình sang câu mới nào.",
+    "vi_next_3.ogg": "Thử thêm một hình nữa nha con.",
+    "vi_next_4.ogg": "Con nghe kỹ câu tiếp theo nhé.",
     "vi_next_5.ogg": "Mình cùng khám phá hình tiếp theo nha.",
-    "vi_next_6.ogg": "Xem câu này có làm khó được con không nhé!",
-    "vi_next_7.ogg": "Sẵn sàng chưa nào, câu mới đây!",
-    "vi_next_8.ogg": "Nào mình cùng chơi tiếp nha!",
+    "vi_next_6.ogg": "Để xem, câu này có làm khó được con không nhé!",
+    "vi_next_7.ogg": "Con sẵn sàng chưa nào? Câu mới đây!",
+    "vi_next_8.ogg": "Nào, mình cùng chơi tiếp nha!",
     # Vietnamese find-bridges before English lead-in (3 phrases)
-    "vi_find_bridge_1.ogg": "Con hãy tìm hình",
-    "vi_find_bridge_2.ogg": "Đố con biết đâu là",
-    "vi_find_bridge_3.ogg": "Mình cùng tìm nhé",
+    "vi_find_bridge_1.ogg": "Nào, con hãy tìm hình.",
+    "vi_find_bridge_2.ogg": "Đố con biết, đâu là.",
+    "vi_find_bridge_3.ogg": "Mình cùng tìm nhé.",
     # Gentle Try again (10 phrases - warm, never harsh)
-    "vi_try_1.ogg": "Chưa đúng rồi, mình nghe lại nhé.",
-    "vi_try_2.ogg": "Suýt đúng rồi, thử lại nha con.",
-    "vi_try_3.ogg": "Gần đúng rồi nè, mình nghe lại một chút nha.",
-    "vi_try_4.ogg": "Không sao đâu, nghe lại với bạn Gấu nhé.",
-    "vi_try_5.ogg": "Con cố gắng lắm rồi, thử lại một lần nữa nha!",
-    "vi_try_6.ogg": "Ôi nhầm một xíu thôi, con chọn lại nhé!",
-    "vi_try_7.ogg": "Bạn Gấu tin con làm được mà, nghe kỹ lại nha!",
-    "vi_try_8.ogg": "Chậm lại một chút rồi nghe lại cùng Gấu nhé.",
-    "vi_try_9.ogg": "Con ngoan lắm, mình nghe lại từ này nha.",
-    "vi_try_10.ogg": "Không sao hết, ba mẹ vẫn khen con vì con chịu khó thử nè!",
+    "vi_try_1.ogg": "Ưm, chưa đúng rồi nè. Không sao đâu, mình nghe lại nhé.",
+    "vi_try_2.ogg": "Ồ, suýt nữa là đúng rồi đó! Con thử lại nha.",
+    "vi_try_3.ogg": "Gần đúng rồi nè, mình nghe lại một chút nha con.",
+    "vi_try_4.ogg": "Không sao đâu, con nghe lại cùng bạn Gấu nhé.",
+    "vi_try_5.ogg": "Con cố gắng lắm rồi! Mình thử lại một lần nữa nha.",
+    "vi_try_6.ogg": "Á à, nhầm một xíu thôi, con chọn lại nhé!",
+    "vi_try_7.ogg": "Bạn Gấu tin con làm được mà, con nghe kỹ lại nha!",
+    "vi_try_8.ogg": "Chậm lại một chút, rồi nghe lại cùng bạn Gấu nhé.",
+    "vi_try_9.ogg": "Con ngoan lắm, mình cùng nghe lại từ này nha.",
+    "vi_try_10.ogg": "Không sao hết, ba mẹ vẫn khen con, vì con chịu khó thử nè!",
     # Effort star
-    "vi_effort_star.ogg": "Cố gắng tốt lắm! Bạn Gấu tặng con một ngôi sao nhé.",
+    "vi_effort_star.ogg": "Con cố gắng tốt lắm! Bạn Gấu tặng con một ngôi sao cố gắng nhé.",
     # Sunny Bear taps (10 rotating phrases)
-    "vi_bear_1.ogg": "Hi hi, nhột quá đi!",
-    "vi_bear_2.ogg": "Bạn Gấu thích học cùng con lắm!",
-    "vi_bear_3.ogg": "Chạm vào từng hình để nghe tiếng Anh nhé.",
-    "vi_bear_4.ogg": "Mi A ơi, hôm nay con ngoan quá!",
-    "vi_bear_5.ogg": "Cố lên nhé, bạn Gấu luôn cổ vũ ở đây nè!",
-    "vi_bear_6.ogg": "Mình cùng sưu tập thật nhiều ngôi sao nha!",
-    "vi_bear_7.ogg": "Con học chăm thế này, ba mẹ thương con nhất luôn!",
-    "vi_bear_8.ogg": "Mỗi ngày học một chút, Mi A sẽ nói tiếng Anh siêu giỏi!",
-    "vi_bear_9.ogg": "Bạn Gấu lúc nào cũng ở đây chơi cùng con nè!",
-    "vi_bear_10.ogg": "Mình cùng trồng thật nhiều hoa trong vườn nha!",
+    "vi_bear_1.ogg": "[cười] Hi hi, nhột quá đi mất thôi!",
+    "vi_bear_2.ogg": "Bạn Gấu thích học tiếng Anh cùng con lắm đó!",
+    "vi_bear_3.ogg": "Con chạm vào từng hình, để nghe tiếng Anh nhé.",
+    "vi_bear_4.ogg": "Mi A ơi, hôm nay con ngoan quá đi!",
+    "vi_bear_5.ogg": "Cố lên nhé, bạn Gấu luôn cổ vũ cho con ở đây nè!",
+    "vi_bear_6.ogg": "Mình cùng sưu tập thật nhiều ngôi sao lấp lánh nha!",
+    "vi_bear_7.ogg": "Con học chăm thế này, ba mẹ thương con nhất trên đời luôn!",
+    "vi_bear_8.ogg": "Mỗi ngày học một chút, Mi A sẽ nói tiếng Anh siêu giỏi luôn đó!",
+    "vi_bear_9.ogg": "[cười] Bạn Gấu lúc nào cũng ở đây chơi cùng con nè!",
+    "vi_bear_10.ogg": "Mình cùng trồng thật nhiều bông hoa xinh trong vườn nha!",
     # Speak mode prompts
-    "vi_speak_prompt.ogg": "Con bấm nút micro rồi đọc to nhé!",
-    "vi_speak_try_1.ogg": "Gần đúng rồi! Con nghe lại rồi đọc chậm theo nhé.",
+    "vi_speak_prompt.ogg": "Con bấm nút micro, rồi đọc to cùng bạn Gấu nhé!",
+    "vi_speak_try_1.ogg": "Ưm, gần đúng rồi đó! Con nghe lại, rồi đọc chậm theo nhé.",
     "vi_speak_sample_seq.ogg": "Đây là giọng mẫu để ba mẹ kiểm tra nhịp ngắt câu.",
 }
 
@@ -115,11 +115,15 @@ EN_LEADS = {
 }
 
 
-def convert_to_ogg(input_path: Path, output_path: Path, bitrate: str = "32k") -> None:
+def convert_to_ogg(input_path: Path, output_path: Path, bitrate: str = "32k", tempo: float = 1.0) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-i", str(input_path),
+    ]
+    if abs(tempo - 1.0) > 0.01:
+        cmd += ["-filter:a", f"atempo={tempo:.2f}"]
+    cmd += [
         "-c:a", "libopus",
         "-b:a", bitrate,
         "-ac", "1",
@@ -139,14 +143,14 @@ def synth_vieneu_all(tmp_dir: Path) -> None:
         print("All Vietnamese VieNeu-TTS files already present.")
         return
 
-    print(f"Synthesizing {len(pending)} Vietnamese files with VieNeu-TTS ({VIENEU_VOICE})...")
+    print(f"Synthesizing {len(pending)} Vietnamese files with VieNeu-TTS ({VIENEU_VOICE}, atempo=0.90)...")
     vieneu = Vieneu()
     for fname, text in pending:
         out_ogg = AUDIO_VI / fname
         wav_path = tmp_dir / f"{out_ogg.stem}.wav"
-        audio = vieneu.infer(text, voice=VIENEU_VOICE)
+        audio = vieneu.infer(text, voice=VIENEU_VOICE, temperature=0.72)
         vieneu.save(audio, str(wav_path))
-        convert_to_ogg(wav_path, out_ogg, bitrate="40k")
+        convert_to_ogg(wav_path, out_ogg, bitrate="40k", tempo=0.90)
         wav_path.unlink(missing_ok=True)
     print("VieNeu-TTS Vietnamese synthesis complete!")
 
