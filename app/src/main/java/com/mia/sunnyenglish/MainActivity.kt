@@ -450,19 +450,19 @@ private fun MiaSunnyApp(
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Left Column: 232dp Sunny Bear Companion (compact for more learning space)
+                // Left Column: 290dp Sunny Bear Companion (Bear enlarged +50% to 270dp)
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = Color(0xFFFFF1D6),
                     shadowElevation = 3.dp,
                     modifier = Modifier
-                        .width(232.dp)
+                        .width(290.dp)
                         .fillMaxHeight()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
+                            .padding(horizontal = 10.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -474,20 +474,27 @@ private fun MiaSunnyApp(
                         ) {
                             Text(
                                 text = bearBubble,
-                                modifier = Modifier.padding(14.dp),
-                                fontSize = 16.sp,
+                                modifier = Modifier.padding(12.dp),
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SunnyBrown,
                                 textAlign = TextAlign.Center
                             )
                         }
 
-                        SunnyBearMascot(
-                            mood = bearMood,
-                            equippedAccessories = equippedSet,
-                            size = 180.dp,
-                            onClick = { playBearTapLine() }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SunnyBearMascot(
+                                mood = bearMood,
+                                equippedAccessories = equippedSet,
+                                size = 270.dp,
+                                onClick = { playBearTapLine() }
+                            )
+                        }
 
                         Button(
                             onClick = {
