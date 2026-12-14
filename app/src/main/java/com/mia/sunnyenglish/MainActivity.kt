@@ -278,11 +278,24 @@ private fun MiaSunnyApp(
         }
     }
 
-    LaunchedEffect(isAudioPlaying, isRecording) {
+    var celebrateTick by remember { mutableIntStateOf(0) }
+    var isCelebratingHold by remember { mutableStateOf(false) }
+
+    LaunchedEffect(celebrateTick) {
+        if (celebrateTick > 0) {
+            isCelebratingHold = true
+            delay(2000L)
+            isCelebratingHold = false
+        }
+    }
+
+    LaunchedEffect(isAudioPlaying, isRecording, isSleeping, isCelebratingHold, currentScreen) {
         bearMood = when {
             isSleeping -> BearMood.SLEEPY
+            isCelebratingHold -> BearMood.CELEBRATING
             isRecording -> BearMood.LISTENING
             isAudioPlaying -> BearMood.TALKING
+            currentScreen == AppScreen.SPEAK -> BearMood.ENCOURAGING
             else -> BearMood.IDLE
         }
     }
@@ -586,7 +599,7 @@ private fun MiaSunnyApp(
                             },
                             onCorrectAnswer = { answeredItem, nextItem ->
                                 sfxPlayer.playChime()
-                                bearMood = BearMood.CELEBRATING
+                                celebrateTick++
                                 scope.launch {
                                     repository.recordPracticeResult(answeredItem.id, passed = true, score = 100, starsAwarded = 1)
                                 }
@@ -669,6 +682,7 @@ private fun MiaSunnyApp(
                                 when (grade.outcome) {
                                     GradeOutcome.GREAT -> {
                                         sfxPlayer.playChime()
+                                        celebrateTick++
                                         consecutiveMissesOnWord = 0
                                         repository.recordPracticeResult(item.id, passed = true, score = grade.score, starsAwarded = 2)
                                         val (praiseAsset, praiseBubble) = pickPraiseLine(nameGuard.shouldIncludeName())
@@ -757,7 +771,7 @@ private fun MiaSunnyApp(
                                     val prize = remaining[Random.nextInt(remaining.size)]
                                     lastOpenedSticker = prize
                                     sfxPlayer.playChime()
-                                    bearMood = BearMood.CELEBRATING
+                                    celebrateTick++
                                     bearBubble = "🎁 Chúc mừng MiA mở được ${prize.emoji} ${prize.titleVi}!"
                                     val nextStickers = unlockedStickersSet + prize.id
                                     scope.launch {
