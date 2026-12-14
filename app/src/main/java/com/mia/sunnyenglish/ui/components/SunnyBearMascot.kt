@@ -183,6 +183,27 @@ fun SunnyBearMascot(
                 }
             }
 
+            // Back-layer Accessories (drawn behind body)
+            if ("wings_angel" in equippedAccessories) {
+                val wingColor = Color(0xFFE3F2FD)
+                val wingEdge = Color(0xFF90CAF9)
+                drawOval(wingColor, Offset(cx - w * 0.44f, cy + h * 0.02f), Size(w * 0.24f, h * 0.26f))
+                drawOval(wingEdge, Offset(cx - w * 0.44f, cy + h * 0.02f), Size(w * 0.24f, h * 0.26f), style = Stroke(width = 3f))
+                drawOval(wingColor, Offset(cx + w * 0.20f, cy + h * 0.02f), Size(w * 0.24f, h * 0.26f))
+                drawOval(wingEdge, Offset(cx + w * 0.20f, cy + h * 0.02f), Size(w * 0.24f, h * 0.26f), style = Stroke(width = 3f))
+            }
+
+            if ("cape_hero" in equippedAccessories) {
+                val capePath = Path().apply {
+                    moveTo(cx - w * 0.20f, cy + h * 0.14f)
+                    lineTo(cx - w * 0.38f, cy + h * 0.46f)
+                    lineTo(cx + w * 0.38f, cy + h * 0.46f)
+                    lineTo(cx + w * 0.20f, cy + h * 0.14f)
+                    close()
+                }
+                drawPath(capePath, color = Color(0xFFFF5252))
+            }
+
             // Body
             drawOval(
                 color = furMain,
@@ -348,6 +369,40 @@ fun SunnyBearMascot(
                     close()
                 }
                 drawPath(crownPath, color = Color(0xFFFFD54F))
+            }
+
+            if ("scarf_red" in equippedAccessories) {
+                val scarfColor = Color(0xFFFF6B6B)
+                drawRoundRect(
+                    color = scarfColor,
+                    topLeft = Offset(cx - w * 0.19f, cy + h * 0.12f),
+                    size = Size(w * 0.38f, h * 0.07f),
+                    cornerRadius = CornerRadius(14f, 14f)
+                )
+                drawRoundRect(
+                    color = Color(0xFFEE5253),
+                    topLeft = Offset(cx + w * 0.04f, cy + h * 0.16f),
+                    size = Size(w * 0.09f, h * 0.16f),
+                    cornerRadius = CornerRadius(10f, 10f)
+                )
+            }
+
+            if ("flower_hair" in equippedAccessories) {
+                val fx = cx + w * 0.19f
+                val fy = cy - h * 0.22f
+                val petalC = Color(0xFFFF80AB)
+                for (p in 0 until 5) {
+                    val pa = p * (72.0 * Math.PI / 180.0)
+                    drawCircle(
+                        color = petalC,
+                        radius = w * 0.032f,
+                        center = Offset(
+                            fx + (cos(pa) * w * 0.032f).toFloat(),
+                            fy + (sin(pa) * w * 0.032f).toFloat()
+                        )
+                    )
+                }
+                drawCircle(Color(0xFFFFEB3B), radius = w * 0.022f, center = Offset(fx, fy))
             }
         }
     }

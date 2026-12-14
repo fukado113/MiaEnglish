@@ -18,6 +18,8 @@ from pathlib import Path
 
 import edge_tts
 
+from vieneu import Vieneu
+
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "app" / "src" / "main" / "assets"
 LESSONS_JSON = ASSETS / "lessons.json"
@@ -26,9 +28,7 @@ AUDIO_VI = ASSETS / "audio" / "vi"
 AUDIO_SFX = ASSETS / "audio" / "sfx"
 AUDIO_BGM = ASSETS / "audio" / "bgm"
 
-VI_VOICE = "vi-VN-HoaiMyNeural"
-VI_RATE = "-14%"
-VI_PITCH = "+2Hz"
+VIENEU_VOICE = "Ngọc Huyền"
 
 EN_VOICE = "en-US-AnaNeural"
 EN_RATE = "-24%"
@@ -74,9 +74,9 @@ VI_SCRIPTS = {
     "vi_next_7.ogg": "Sẵn sàng chưa nào, câu mới đây!",
     "vi_next_8.ogg": "Nào mình cùng chơi tiếp nha!",
     # Vietnamese find-bridges before English lead-in (3 phrases)
-    "vi_find_bridge_1.ogg": "Con hãy tìm hình...",
-    "vi_find_bridge_2.ogg": "Đố con biết đâu là...",
-    "vi_find_bridge_3.ogg": "Mình cùng tìm nhé...",
+    "vi_find_bridge_1.ogg": "Con hãy tìm hình",
+    "vi_find_bridge_2.ogg": "Đố con biết đâu là",
+    "vi_find_bridge_3.ogg": "Mình cùng tìm nhé",
     # Gentle Try again (10 phrases - warm, never harsh)
     "vi_try_1.ogg": "Chưa đúng rồi, mình nghe lại nhé.",
     "vi_try_2.ogg": "Suýt đúng rồi, thử lại nha con.",
@@ -129,21 +129,39 @@ def convert_to_ogg(input_path: Path, output_path: Path, bitrate: str = "32k") ->
     subprocess.run(cmd, check=True)
 
 
-async def synth_one(sem: asyncio.Semaphore, text: str, voice: str, rate: str, pitch: str, out_ogg: Path, tmp_dir: Path) -> None:
+def synth_vieneu_all(tmp_dir: Path) -> None:
+    pending = [
+        (fname, text)
+        for fname, text in VI_SCRIPTS.items()
+        if not (AUDIO_VI / fname).exists() or (AUDIO_VI / fname).stat().st_size <= 200
+    ]
+    if not pending:
+        print("All Vietnamese VieNeu-TTS files already present.")
+        return
+
+    print(f"Synthesizing {len(pending)} Vietnamese files with VieNeu-TTS ({VIENEU_VOICE})...")
+    vieneu = Vieneu()
+    for fname, text in pending:
+        out_ogg = AUDIO_VI / fname
+        wav_path = tmp_dir / f"{out_ogg.stem}.wav"
+        audio = vieneu.infer(text, voice=VIENEU_VOICE)
+        vieneu.save(audio, str(wav_path))
+        convert_to_ogg(wav_path, out_ogg, bitrate="40k")
+        wav_path.unlink(missing_ok=True)
+    print("VieNeu-TTS Vietnamese synthesis complete!")
+
+
+async def synth_one_edge(sem: asyncio.Semaphore, text: str, voice: str, rate: str, out_ogg: Path, tmp_dir: Path) -> None:
     if out_ogg.exists() and out_ogg.stat().st_size > 200:
         return
     async with sem:
         mp3_path = tmp_dir / (out_ogg.stem + ".mp3")
-        kwargs = {"text": text, "voice": voice, "rate": rate}
-        if pitch:
-            kwargs["pitch"] = pitch
         for attempt in range(3):
             try:
-                communicate = edge_tts.Communicate(**kwargs)
+                communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
                 await communicate.save(str(mp3_path))
                 convert_to_ogg(mp3_path, out_ogg)
-                if mp3_path.exists():
-                    mp3_path.unlink()
+                mp3_path.unlink(missing_ok=True)
                 return
             except Exception as e:
                 if attempt == 2:
@@ -219,19 +237,18 @@ async def main() -> None:
         generate_sfx_and_bgm(tmp_dir)
         print("SFX and BGM generated.")
 
-        tasks = []
-        for fname, text in VI_SCRIPTS.items():
-            tasks.append(synth_one(sem, text, VI_VOICE, VI_RATE, VI_PITCH, AUDIO_VI / fname, tmp_dir))
+        synth_vieneu_all(tmp_dir)
 
+        tasks = []
         for fname, text in EN_LEADS.items():
-            tasks.append(synth_one(sem, text, EN_VOICE, EN_RATE, "", AUDIO_EN / fname, tmp_dir))
+            tasks.append(synth_one_edge(sem, text, EN_VOICE, EN_RATE, AUDIO_EN / fname, tmp_dir))
 
         for item in items:
             item_id = item["id"]
-            tasks.append(synth_one(sem, item["en"], EN_VOICE, EN_RATE, "", AUDIO_EN / f"{item_id}.ogg", tmp_dir))
-            tasks.append(synth_one(sem, item["sentence"], EN_VOICE, EN_SENTENCE_RATE, "", AUDIO_EN / f"{item_id}_sent.ogg", tmp_dir))
+            tasks.append(synth_one_edge(sem, item["en"], EN_VOICE, EN_RATE, AUDIO_EN / f"{item_id}.ogg", tmp_dir))
+            tasks.append(synth_one_edge(sem, item["sentence"], EN_VOICE, EN_SENTENCE_RATE, AUDIO_EN / f"{item_id}_sent.ogg", tmp_dir))
 
-        print(f"Synthesizing {len(tasks)} TTS audio files (skipping existing)...")
+        print(f"Synthesizing {len(tasks)} English TTS audio files (skipping existing)...")
         await asyncio.gather(*tasks)
         print("All audio files generated successfully!")
 

@@ -66,15 +66,19 @@ import com.mia.sunnyenglish.ui.screens.ExploreScreen
 import com.mia.sunnyenglish.ui.screens.GardenScreen
 import com.mia.sunnyenglish.ui.screens.HomeDestination
 import com.mia.sunnyenglish.ui.screens.HomeScreen
+import com.mia.sunnyenglish.ui.screens.MYSTERY_STICKERS
 import com.mia.sunnyenglish.ui.screens.ParentDashboardScreen
 import com.mia.sunnyenglish.ui.screens.QuizScreen
 import com.mia.sunnyenglish.ui.screens.SleepOverlayScreen
 import com.mia.sunnyenglish.ui.screens.SpeakScreen
+import com.mia.sunnyenglish.ui.screens.StickerReward
 import com.mia.sunnyenglish.ui.theme.SunnyAmber
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyCream
 import com.mia.sunnyenglish.ui.theme.SunnyEnglishTheme
 import com.mia.sunnyenglish.ui.theme.SunnyGreen
+import com.mia.sunnyenglish.update.AppUpdater
+import com.mia.sunnyenglish.update.UpdateCheckResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -210,6 +214,8 @@ private fun MiaSunnyApp(
     var lastWavPath by remember { mutableStateOf<String?>(null) }
     var consecutiveMissesOnWord by remember { mutableIntStateOf(0) }
     var activeSessionSeconds by remember { mutableIntStateOf(0) }
+    var hasUpdateAvailable by remember { mutableStateOf(false) }
+    var lastOpenedSticker by remember { mutableStateOf<StickerReward?>(null) }
 
     val masteryList by db.userMasteryDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val masteredItemIds = remember(masteryList) {
@@ -224,11 +230,19 @@ private fun MiaSunnyApp(
         runCatching { Json.decodeFromString<List<String>>(profile.equippedAccessoriesJson).toSet() }
             .getOrDefault(setOf("bow_pink"))
     }
+    val unlockedStickersSet = remember(profile.unlockedStickersJson) {
+        runCatching { Json.decodeFromString<List<String>>(profile.unlockedStickersJson).toSet() }
+            .getOrDefault(emptySet())
+    }
 
     LaunchedEffect(Unit) {
         repository.ensureProfileInitialized()
         srsQueue = repository.buildSrsQueue(25)
         speechEngine.initInBackground()
+        val updateCheck = AppUpdater.checkLatestRelease()
+        if (updateCheck is UpdateCheckResult.UpdateAvailable) {
+            hasUpdateAvailable = true
+        }
     }
 
     LaunchedEffect(profile.bgmVolume) {
@@ -391,6 +405,7 @@ private fun MiaSunnyApp(
                 },
                 stars = profile.stars,
                 isBgmMuted = isBgmMuted,
+                hasUpdateAvailable = hasUpdateAvailable,
                 showBack = currentScreen != AppScreen.HOME,
                 showTitleText = stage != AgeStage.STAGE_4_5 || currentScreen == AppScreen.PARENT_DASHBOARD,
                 onBack = {
@@ -401,6 +416,10 @@ private fun MiaSunnyApp(
                 onToggleBgm = {
                     sfxPlayer.playPop()
                     bgmPlayer.toggleMute()
+                },
+                onUpdateClick = {
+                    sfxPlayer.playPop()
+                    showParentGate = true
                 },
                 onGoodbyeClick = { triggerSleepMode() },
                 onParentGateClick = {
@@ -420,13 +439,13 @@ private fun MiaSunnyApp(
                     .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Left Column: 270dp Sunny Bear Companion
+                // Left Column: 232dp Sunny Bear Companion (compact for more learning space)
                 Surface(
                     shape = RoundedCornerShape(32.dp),
                     color = Color(0xFFFFF1D6),
                     shadowElevation = 3.dp,
                     modifier = Modifier
-                        .width(270.dp)
+                        .width(232.dp)
                         .fillMaxHeight()
                 ) {
                     Column(
@@ -689,9 +708,12 @@ private fun MiaSunnyApp(
 
                         AppScreen.GARDEN -> GardenScreen(
                             stars = profile.stars,
+                            familiarCount = familiarCount,
                             plantedFlowers = profile.plantedFlowers,
                             unlockedAccessories = unlockedSet,
                             equippedAccessories = equippedSet,
+                            unlockedStickers = unlockedStickersSet,
+                            lastOpenedSticker = lastOpenedSticker,
                             onPlantFlower = {
                                 if (profile.stars >= 2) {
                                     sfxPlayer.playChime()
@@ -726,6 +748,25 @@ private fun MiaSunnyApp(
                                                 stars = profile.stars - acc.costStars,
                                                 unlockedAccessoriesJson = Json.encodeToString(nextUnlocked.toList()),
                                                 equippedAccessoriesJson = Json.encodeToString(nextEquipped.toList())
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onOpenMysteryGiftBox = {
+                                val remaining = MYSTERY_STICKERS.filter { it.id !in unlockedStickersSet }
+                                if (profile.stars >= 10 && remaining.isNotEmpty()) {
+                                    val prize = remaining[Random.nextInt(remaining.size)]
+                                    lastOpenedSticker = prize
+                                    sfxPlayer.playChime()
+                                    bearMood = BearMood.CELEBRATING
+                                    bearBubble = "🎁 Chúc mừng MiA mở được ${prize.emoji} ${prize.titleVi}!"
+                                    val nextStickers = unlockedStickersSet + prize.id
+                                    scope.launch {
+                                        db.userProfileDao().upsert(
+                                            profile.copy(
+                                                stars = profile.stars - 10,
+                                                unlockedStickersJson = Json.encodeToString(nextStickers.toList())
                                             )
                                         )
                                     }

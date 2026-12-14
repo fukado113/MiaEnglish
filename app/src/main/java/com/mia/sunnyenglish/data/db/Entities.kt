@@ -18,7 +18,8 @@ data class UserProfileEntity(
     val unlockedAccessoriesJson: String = "[\"bow_pink\"]",
     val equippedAccessoriesJson: String = "[\"bow_pink\"]",
     val bgmVolume: Float = 0.15f,
-    val useOnlineVoice: Boolean = true
+    val useOnlineVoice: Boolean = true,
+    val unlockedStickersJson: String = "[]"
 )
 
 @Entity(tableName = "user_mastery")
