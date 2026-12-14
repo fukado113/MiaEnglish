@@ -1,6 +1,7 @@
 package com.mia.sunnyenglish.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -12,8 +13,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -25,6 +29,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
 
 enum class BearMood {
     IDLE,
@@ -35,7 +42,11 @@ enum class BearMood {
 }
 
 /**
- * Custom Canvas Vector mascot for Sunny Bear with animated moods and equippable accessories.
+ * Interactive Sunny Bear mascot with:
+ * - Natural periodic blinking
+ * - Happy jumping when CELEBRATING
+ * - Flower-shooting burst petals & sparkles when CELEBRATING
+ * - Equippable accessories from GardenScreen
  */
 @Composable
 fun SunnyBearMascot(
@@ -46,21 +57,22 @@ fun SunnyBearMascot(
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "bear_anim")
+
     val bounce by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = when (mood) {
-            BearMood.CELEBRATING -> -14f
-            BearMood.TALKING -> -5f
+            BearMood.CELEBRATING -> -20f
+            BearMood.TALKING -> -6f
             BearMood.SLEEPY -> 2f
-            else -> -3f
+            else -> -4f
         },
         animationSpec = infiniteRepeatable(
             animation = tween(
                 durationMillis = when (mood) {
-                    BearMood.CELEBRATING -> 350
-                    BearMood.TALKING -> 260
+                    BearMood.CELEBRATING -> 280
+                    BearMood.TALKING -> 240
                     BearMood.SLEEPY -> 1400
-                    else -> 1000
+                    else -> 950
                 },
                 easing = FastOutSlowInEasing
             ),
@@ -73,11 +85,36 @@ fun SunnyBearMascot(
         initialValue = 0.2f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 220),
+            animation = tween(durationMillis = 200),
             repeatMode = RepeatMode.Reverse
         ),
         label = "bear_mouth"
     )
+
+    val flowerBurstProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "flower_burst"
+    )
+
+    // Natural periodic blinking every ~3.4 seconds
+    var isBlinking by remember { mutableStateOf(false) }
+    LaunchedEffect(mood) {
+        if (mood == BearMood.SLEEPY) {
+            isBlinking = false
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(3200L)
+            isBlinking = true
+            delay(160L)
+            isBlinking = false
+        }
+    }
 
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -108,6 +145,43 @@ fun SunnyBearMascot(
             val furCream = Color(0xFFFFE5C2)
             val cheekPink = Color(0xFFFF9AA2)
             val eyeColor = Color(0xFF3E2723)
+
+            // Flower-shooting burst particles when CELEBRATING
+            if (mood == BearMood.CELEBRATING) {
+                val petalColors = listOf(
+                    Color(0xFFFF6F91),
+                    Color(0xFFFFB703),
+                    Color(0xFF4CAF7A),
+                    Color(0xFF4FC3F7),
+                    Color(0xFFBA68C8)
+                )
+                val count = 10
+                for (i in 0 until count) {
+                    val angle = (i * (360f / count)) * (Math.PI / 180.0)
+                    val radius = (w * 0.28f) + (w * 0.22f * flowerBurstProgress)
+                    val px = cx + (cos(angle) * radius).toFloat()
+                    val py = (h / 2f) + (sin(angle) * radius).toFloat() - (16f * flowerBurstProgress)
+                    val alpha = (1f - flowerBurstProgress * 0.7f).coerceIn(0f, 1f)
+                    val color = petalColors[i % petalColors.size].copy(alpha = alpha)
+                    // 5-petal mini flower
+                    for (p in 0 until 5) {
+                        val pa = p * (72.0 * Math.PI / 180.0)
+                        drawCircle(
+                            color = color,
+                            radius = w * 0.022f,
+                            center = Offset(
+                                px + (cos(pa) * w * 0.022f).toFloat(),
+                                py + (sin(pa) * w * 0.022f).toFloat()
+                            )
+                        )
+                    }
+                    drawCircle(
+                        color = Color(0xFFFFEB3B).copy(alpha = alpha),
+                        radius = w * 0.015f,
+                        center = Offset(px, py)
+                    )
+                }
+            }
 
             // Body
             drawOval(
@@ -151,14 +225,14 @@ fun SunnyBearMascot(
             )
 
             // Cheeks
-            drawCircle(cheekPink.copy(alpha = 0.7f), radius = w * 0.055f, center = Offset(cx - w * 0.18f, cy + h * 0.04f))
-            drawCircle(cheekPink.copy(alpha = 0.7f), radius = w * 0.055f, center = Offset(cx + w * 0.18f, cy + h * 0.04f))
+            drawCircle(cheekPink.copy(alpha = 0.72f), radius = w * 0.055f, center = Offset(cx - w * 0.18f, cy + h * 0.04f))
+            drawCircle(cheekPink.copy(alpha = 0.72f), radius = w * 0.055f, center = Offset(cx + w * 0.18f, cy + h * 0.04f))
 
-            // Eyes
+            // Eyes (closed when SLEEPY or blinking)
             val leftEyeX = cx - w * 0.12f
             val rightEyeX = cx + w * 0.12f
             val eyeY = cy - h * 0.08f
-            if (mood == BearMood.SLEEPY) {
+            if (mood == BearMood.SLEEPY || isBlinking) {
                 drawArc(
                     color = eyeColor,
                     startAngle = 15f,
@@ -181,7 +255,6 @@ fun SunnyBearMascot(
                 val eyeR = if (mood == BearMood.LISTENING) w * 0.042f else w * 0.036f
                 drawCircle(eyeColor, radius = eyeR, center = Offset(leftEyeX, eyeY))
                 drawCircle(eyeColor, radius = eyeR, center = Offset(rightEyeX, eyeY))
-                // Eye sparkles
                 drawCircle(Color.White, radius = eyeR * 0.35f, center = Offset(leftEyeX - eyeR * 0.3f, eyeY - eyeR * 0.3f))
                 drawCircle(Color.White, radius = eyeR * 0.35f, center = Offset(rightEyeX - eyeR * 0.3f, eyeY - eyeR * 0.3f))
             }
@@ -216,11 +289,11 @@ fun SunnyBearMascot(
             }
 
             // Paws
-            val pawY = if (mood == BearMood.CELEBRATING) cy + h * 0.05f else cy + h * 0.25f
+            val pawY = if (mood == BearMood.CELEBRATING) cy + h * 0.02f else cy + h * 0.25f
             drawCircle(furDark, radius = w * 0.07f, center = Offset(cx - w * 0.27f, pawY))
             drawCircle(furDark, radius = w * 0.07f, center = Offset(cx + w * 0.27f, pawY))
 
-            // Accessories!
+            // Accessories
             if ("bow_pink" in equippedAccessories) {
                 val bowColor = Color(0xFFFF6F91)
                 drawOval(bowColor, Offset(cx - w * 0.09f, cy + h * 0.15f), Size(w * 0.08f, h * 0.05f))

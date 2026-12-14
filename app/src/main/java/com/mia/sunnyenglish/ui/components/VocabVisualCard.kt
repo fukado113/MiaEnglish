@@ -27,12 +27,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -40,6 +44,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.mia.sunnyenglish.ui.theme.SunnyAmber
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyGreen
@@ -53,7 +59,8 @@ enum class CardFeedbackState {
 
 /**
  * Rich, layered visual card for vocabulary items with:
- * - Soft pastel vertical gradient + glowing backdrop circle behind the illustration
+ * - Crisp bundled Chibi/Cartoon WebP illustration loaded via Coil (with emoji fallback)
+ * - Soft pastel vertical gradient + glowing backdrop circle
  * - Spring bounce scale on touch
  * - Celebration highlight (+1 Star badge & glowing green/amber border)
  * - Gentle wobble on retry (never a harsh red X)
@@ -64,6 +71,7 @@ fun VocabVisualCard(
     baseColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    imageAssetPath: String? = null,
     title: String? = null,
     subtitle: String? = null,
     emojiSize: TextUnit = 68.sp,
@@ -73,8 +81,10 @@ fun VocabVisualCard(
     isMastered: Boolean = false,
     retryTrigger: Int = 0
 ) {
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    var imageFailed by remember(imageAssetPath) { mutableStateOf(false) }
 
     val pressScale by animateFloatAsState(
         targetValue = when {
@@ -129,7 +139,6 @@ fun VocabVisualCard(
                 .background(Brush.verticalGradient(gradientColors))
                 .padding(10.dp)
         ) {
-            // Subtle sparkle dot top-left
             Text(
                 text = if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) "✨" else "•",
                 fontSize = if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) 22.sp else 16.sp,
@@ -139,7 +148,6 @@ fun VocabVisualCard(
                     .padding(4.dp)
             )
 
-            // Mastered badge or +1 Star celebration badge top-right
             if (feedbackState == CardFeedbackState.CORRECT_CELEBRATE) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -174,7 +182,6 @@ fun VocabVisualCard(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Soft radial glow circle behind the emoji
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -190,7 +197,22 @@ fun VocabVisualCard(
                             shape = CircleShape
                         )
                 ) {
-                    Text(text = emoji, fontSize = emojiSize)
+                    if (!imageAssetPath.isNullOrBlank() && !imageFailed) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data("file:///android_asset/$imageAssetPath")
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = title ?: emoji,
+                            contentScale = ContentScale.Fit,
+                            onError = { imageFailed = true },
+                            modifier = Modifier
+                                .size(glowCircleSize * 0.80f)
+                                .padding(4.dp)
+                        )
+                    } else {
+                        Text(text = emoji, fontSize = emojiSize)
+                    }
                 }
 
                 if (!title.isNullOrBlank()) {

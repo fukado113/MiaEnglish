@@ -42,11 +42,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mia.sunnyenglish.audio.AudioSequencer
 import com.mia.sunnyenglish.audio.AudioStep
+import com.mia.sunnyenglish.audio.BgmPlayer
 import com.mia.sunnyenglish.audio.NameFrequencyGuard
+import com.mia.sunnyenglish.audio.OnlineVoiceService
 import com.mia.sunnyenglish.audio.SfxPlayer
 import com.mia.sunnyenglish.data.backup.BackupManager
 import com.mia.sunnyenglish.data.content.LessonItem
 import com.mia.sunnyenglish.data.content.LessonRepository
+import com.mia.sunnyenglish.data.content.SmartQuestionMixer
 import com.mia.sunnyenglish.data.db.AppDatabase
 import com.mia.sunnyenglish.data.db.SpeechAttemptEntity
 import com.mia.sunnyenglish.data.db.UserProfileEntity
@@ -96,6 +99,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var backupManager: BackupManager
     private lateinit var audioSequencer: AudioSequencer
     private lateinit var sfxPlayer: SfxPlayer
+    private lateinit var bgmPlayer: BgmPlayer
+    private lateinit var onlineVoiceService: OnlineVoiceService
     private lateinit var nameGuard: NameFrequencyGuard
     private lateinit var speechEngine: SherpaSpeechEngine
     private lateinit var recorderManager: AudioRecorderManager
@@ -109,6 +114,8 @@ class MainActivity : ComponentActivity() {
         backupManager = BackupManager(db)
         audioSequencer = AudioSequencer(applicationContext)
         sfxPlayer = SfxPlayer(applicationContext)
+        bgmPlayer = BgmPlayer(applicationContext)
+        onlineVoiceService = OnlineVoiceService(applicationContext)
         nameGuard = NameFrequencyGuard(minTurnsBetweenName = 3)
         speechEngine = SherpaSpeechEngine(applicationContext)
         recorderManager = AudioRecorderManager(applicationContext)
@@ -121,6 +128,8 @@ class MainActivity : ComponentActivity() {
                     backupManager = backupManager,
                     audioSequencer = audioSequencer,
                     sfxPlayer = sfxPlayer,
+                    bgmPlayer = bgmPlayer,
+                    onlineVoiceService = onlineVoiceService,
                     nameGuard = nameGuard,
                     speechEngine = speechEngine,
                     recorderManager = recorderManager
@@ -129,10 +138,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        bgmPlayer.pause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bgmPlayer.resume()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         audioSequencer.release()
         sfxPlayer.release()
+        bgmPlayer.release()
         speechEngine.release()
         recorderManager.release()
     }
@@ -145,6 +165,8 @@ private fun MiaSunnyApp(
     backupManager: BackupManager,
     audioSequencer: AudioSequencer,
     sfxPlayer: SfxPlayer,
+    bgmPlayer: BgmPlayer,
+    onlineVoiceService: OnlineVoiceService,
     nameGuard: NameFrequencyGuard,
     speechEngine: SherpaSpeechEngine,
     recorderManager: AudioRecorderManager
@@ -171,10 +193,19 @@ private fun MiaSunnyApp(
     val recentAttempts by db.speechAttemptDao().observeRecent(20).collectAsStateWithLifecycle(initialValue = emptyList())
 
     val isAudioPlaying by audioSequencer.isPlaying.collectAsState()
+    val isBgmMuted by bgmPlayer.isMuted.collectAsState()
     val isRecognizerReady by speechEngine.isReady.collectAsState()
     val isRecording by recorderManager.isRecording.collectAsState()
     val rmsLevel by recorderManager.rmsLevel.collectAsState()
 
+    val smartMixer = remember {
+        SmartQuestionMixer(
+            allItems = repository.items,
+            minCooldownTurns = 10,
+            maxCooldownTurns = 15,
+            retryDelayTurns = 2
+        )
+    }
     var srsQueue by remember { mutableStateOf<List<LessonItem>>(emptyList()) }
     var lastWavPath by remember { mutableStateOf<String?>(null) }
     var consecutiveMissesOnWord by remember { mutableIntStateOf(0) }
@@ -198,6 +229,14 @@ private fun MiaSunnyApp(
         repository.ensureProfileInitialized()
         srsQueue = repository.buildSrsQueue(25)
         speechEngine.initInBackground()
+    }
+
+    LaunchedEffect(profile.bgmVolume) {
+        bgmPlayer.setBaseVolume(profile.bgmVolume)
+    }
+
+    LaunchedEffect(isAudioPlaying) {
+        bgmPlayer.setDucked(isAudioPlaying)
     }
 
     // Eye-protection session timer
@@ -286,10 +325,16 @@ private fun MiaSunnyApp(
 
     fun pickTryAgainLine(): Pair<String, String> {
         val pool = listOf(
-            "audio/vi/vi_try_1.ogg" to "💛 Chưa đúng rồi, nghe lại nhé!",
-            "audio/vi/vi_try_2.ogg" to "💛 Suýt đúng rồi, thử lại nha!",
+            "audio/vi/vi_try_1.ogg" to "💛 Chưa đúng rồi, mình nghe lại nhé!",
+            "audio/vi/vi_try_2.ogg" to "💛 Suýt đúng rồi, thử lại nha con!",
             "audio/vi/vi_try_3.ogg" to "💛 Gần đúng rồi nè, mình nghe lại một chút nha!",
-            "audio/vi/vi_try_4.ogg" to "🧸 Không sao đâu, nghe lại với bạn Gấu nhé!"
+            "audio/vi/vi_try_4.ogg" to "🧸 Không sao đâu, nghe lại với bạn Gấu nhé!",
+            "audio/vi/vi_try_5.ogg" to "🌟 Con cố gắng lắm rồi, thử lại một lần nữa nha!",
+            "audio/vi/vi_try_6.ogg" to "💛 Ôi nhầm một xíu thôi, con chọn lại nhé!",
+            "audio/vi/vi_try_7.ogg" to "🧸 Bạn Gấu tin con làm được mà, nghe kỹ lại nha!",
+            "audio/vi/vi_try_8.ogg" to "🌸 Chậm lại một chút rồi nghe lại cùng Gấu nhé!",
+            "audio/vi/vi_try_9.ogg" to "🥰 Con ngoan lắm, mình nghe lại từ này nha!",
+            "audio/vi/vi_try_10.ogg" to "💖 Không sao hết, ba mẹ vẫn khen con vì con chịu khó thử nè!"
         )
         return pool[Random.nextInt(pool.size)]
     }
@@ -319,6 +364,8 @@ private fun MiaSunnyApp(
             equippedAccessories = equippedSet,
             onStart = {
                 sfxPlayer.playChime()
+                bgmPlayer.startIfNeeded()
+                bgmPlayer.setBaseVolume(profile.bgmVolume)
                 audioUnlocked = true
                 audioSequencer.playSequence(
                     listOf(
@@ -343,12 +390,17 @@ private fun MiaSunnyApp(
                     AppScreen.PARENT_DASHBOARD -> "Bảng Điều Khiển Phụ Huynh"
                 },
                 stars = profile.stars,
+                isBgmMuted = isBgmMuted,
                 showBack = currentScreen != AppScreen.HOME,
                 showTitleText = stage != AgeStage.STAGE_4_5 || currentScreen == AppScreen.PARENT_DASHBOARD,
                 onBack = {
                     sfxPlayer.playPop()
                     audioSequencer.stop()
                     currentScreen = AppScreen.HOME
+                },
+                onToggleBgm = {
+                    sfxPlayer.playPop()
+                    bgmPlayer.toggleMute()
                 },
                 onGoodbyeClick = { triggerSleepMode() },
                 onParentGateClick = {
@@ -463,35 +515,59 @@ private fun MiaSunnyApp(
                             onPlayWord = { item, speedMult ->
                                 sfxPlayer.playPop()
                                 bearBubble = "${item.iconEmoji} ${item.en}!"
-                                audioSequencer.playSingle(
-                                    assetPath = item.audioEn,
-                                    speed = (profile.enSpeed * speedMult).coerceIn(0.6f, 1.3f)
-                                )
+                                scope.launch {
+                                    val onlinePath = onlineVoiceService.resolveOnlineOrNull(
+                                        text = item.en,
+                                        langCode = "en",
+                                        enabled = profile.useOnlineVoice && speedMult == 1.0f
+                                    )
+                                    audioSequencer.playSingle(
+                                        assetPath = onlinePath ?: item.audioEn,
+                                        speed = (profile.enSpeed * speedMult).coerceIn(0.6f, 1.3f),
+                                        isLocalFile = onlinePath != null
+                                    )
+                                }
                             },
                             onPlaySentence = { item ->
                                 sfxPlayer.playPop()
-                                audioSequencer.playSingle(
-                                    assetPath = item.audioSentence,
-                                    speed = profile.enSpeed
-                                )
+                                scope.launch {
+                                    val onlinePath = onlineVoiceService.resolveOnlineOrNull(
+                                        text = item.sentence,
+                                        langCode = "en",
+                                        enabled = profile.useOnlineVoice
+                                    )
+                                    audioSequencer.playSingle(
+                                        assetPath = onlinePath ?: item.audioSentence,
+                                        speed = profile.enSpeed,
+                                        isLocalFile = onlinePath != null
+                                    )
+                                }
                             }
                         )
 
                         AppScreen.QUIZ -> QuizScreen(
                             allItems = repository.items,
-                            queue = srsQueue,
+                            mixer = smartMixer,
                             stage = stage,
                             onAskQuestionAudio = { target ->
-                                val lead = if (Random.nextBoolean()) "audio/en/en_lead_where.ogg" else "audio/en/en_lead_find.ogg"
-                                bearBubble = "🔍 ${target.en} ở đâu nhỉ?"
+                                val enLeads = listOf(
+                                    "audio/en/en_lead_can_you_find.ogg",
+                                    "audio/en/en_lead_lets_find.ogg",
+                                    "audio/en/en_lead_where_is_the.ogg",
+                                    "audio/en/en_lead_touch_the.ogg"
+                                )
+                                val bridge = "audio/vi/vi_find_bridge_${Random.nextInt(1, 4)}.ogg"
+                                val lead = enLeads[Random.nextInt(enLeads.size)]
+                                bearBubble = "🔍 Con hãy tìm hình ${target.en} nhé!"
                                 audioSequencer.playSequence(
                                     listOf(
-                                        AudioStep(lead, 300L, profile.enSpeed),
-                                        AudioStep(target.audioEn, 0L, profile.enSpeed)
+                                        AudioStep(bridge, 320L, profile.viSpeed),
+                                        AudioStep(lead, 350L, (profile.enSpeed * 0.92f).coerceIn(0.65f, 1.2f)),
+                                        AudioStep(target.audioEn, 0L, (profile.enSpeed * 0.92f).coerceIn(0.65f, 1.2f))
                                     )
                                 )
                             },
-                            onCorrectAnswer = { answeredItem ->
+                            onCorrectAnswer = { answeredItem, nextItem ->
                                 sfxPlayer.playChime()
                                 bearMood = BearMood.CELEBRATING
                                 scope.launch {
@@ -499,20 +575,24 @@ private fun MiaSunnyApp(
                                 }
                                 val useName = nameGuard.shouldIncludeName()
                                 val (praiseAsset, praiseBubble) = pickPraiseLine(useName)
-                                val nextLeadVi = "audio/vi/vi_next_${Random.nextInt(1, 7)}.ogg"
-                                val nextIdx = (srsQueue.indexOfFirst { it.id == answeredItem.id } + 1) % srsQueue.size
-                                val nextItem = srsQueue[nextIdx]
-                                val enLead = if (Random.nextBoolean()) "audio/en/en_lead_where.ogg" else "audio/en/en_lead_find.ogg"
+                                val nextLeadVi = "audio/vi/vi_next_${Random.nextInt(1, 9)}.ogg"
+                                val enLeads = listOf(
+                                    "audio/en/en_lead_can_you_find.ogg",
+                                    "audio/en/en_lead_lets_find.ogg",
+                                    "audio/en/en_lead_where_is_the.ogg",
+                                    "audio/en/en_lead_touch_the.ogg"
+                                )
+                                val enLead = enLeads[Random.nextInt(enLeads.size)]
 
                                 bearBubble = praiseBubble
-                                // Exact sequence required by spec:
-                                // [Praise VI] -> pauseMs -> [Next Lead VI] -> pauseMs -> [Where is/Find] -> 300ms -> [Word]
+                                // Smooth natural sequence:
+                                // [Praise VI] -> pauseMs -> [Next Lead VI] -> pauseMs -> [Slow EN Lead] -> 350ms -> [Word]
                                 audioSequencer.playSequence(
                                     listOf(
                                         AudioStep(praiseAsset, profile.pauseMs, profile.viSpeed),
                                         AudioStep(nextLeadVi, profile.pauseMs, profile.viSpeed),
-                                        AudioStep(enLead, 300L, profile.enSpeed),
-                                        AudioStep(nextItem.audioEn, 0L, profile.enSpeed)
+                                        AudioStep(enLead, 350L, (profile.enSpeed * 0.92f).coerceIn(0.65f, 1.2f)),
+                                        AudioStep(nextItem.audioEn, 0L, (profile.enSpeed * 0.92f).coerceIn(0.65f, 1.2f))
                                     )
                                 )
                             },
@@ -523,7 +603,7 @@ private fun MiaSunnyApp(
                                 audioSequencer.playSequence(
                                     listOf(
                                         AudioStep(tryAsset, 450L, profile.viSpeed),
-                                        AudioStep(target.audioEn, 0L, profile.enSpeed * 0.85f)
+                                        AudioStep(target.audioEn, 0L, (profile.enSpeed * 0.85f).coerceIn(0.65f, 1.2f))
                                     )
                                 )
                             }

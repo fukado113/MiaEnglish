@@ -99,6 +99,9 @@ dependencies {
     // Kotlinx Serialization JSON
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
+    // Coil image loading for crisp chibi/cartoon illustrations
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
     // Room SQLite
     val roomVersion = "2.6.1"
     implementation("androidx.room:room-runtime:$roomVersion")

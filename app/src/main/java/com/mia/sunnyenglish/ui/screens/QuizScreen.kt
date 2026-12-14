@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mia.sunnyenglish.data.content.LessonItem
+import com.mia.sunnyenglish.data.content.SmartQuestionMixer
 import com.mia.sunnyenglish.domain.AgeStage
 import com.mia.sunnyenglish.ui.components.CardFeedbackState
 import com.mia.sunnyenglish.ui.components.VocabVisualCard
@@ -52,34 +53,34 @@ import kotlin.random.Random
 
 /**
  * 2x2 Picture Quiz mode:
+ * - Uses SmartQuestionMixer (10-15 turn cooldown on correct answers, 2-turn retry on missed words)
  * - Highlights correct card with +1 Star & confetti for ~1.1s before advancing
  * - Gentle wobble on miss (never a red X)
- * - Star progress dots at the top
  */
 @Composable
 fun QuizScreen(
     allItems: List<LessonItem>,
-    queue: List<LessonItem>,
+    mixer: SmartQuestionMixer,
     stage: AgeStage,
     onAskQuestionAudio: (LessonItem) -> Unit,
-    onCorrectAnswer: (LessonItem) -> Unit,
+    onCorrectAnswer: (LessonItem, LessonItem) -> Unit,
     onWrongAnswer: (LessonItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (queue.isEmpty() || allItems.size < 4) return
+    if (allItems.size < 4) return
 
     val scope = rememberCoroutineScope()
     var questionIndex by remember { mutableIntStateOf(0) }
+    var currentTarget by remember { mutableStateOf(mixer.nextQuestion()) }
     var showConfetti by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     var celebratingId by remember { mutableStateOf<String?>(null) }
     var retryId by remember { mutableStateOf<String?>(null) }
     var retryCounter by remember { mutableIntStateOf(0) }
 
-    val target = queue[questionIndex % queue.size]
-    val options = remember(questionIndex, target.id) {
-        val distractors = allItems.filter { it.id != target.id }.shuffled().take(3)
-        (distractors + target).shuffled()
+    val options = remember(questionIndex, currentTarget.id) {
+        val distractors = allItems.filter { it.id != currentTarget.id }.shuffled().take(3)
+        (distractors + currentTarget).shuffled()
     }
 
     LaunchedEffect(questionIndex) {
@@ -88,7 +89,7 @@ fun QuizScreen(
         celebratingId = null
         retryId = null
         if (questionIndex == 0) {
-            onAskQuestionAudio(target)
+            onAskQuestionAudio(currentTarget)
         }
     }
 
@@ -131,7 +132,7 @@ fun QuizScreen(
                 }
 
                 Button(
-                    onClick = { onAskQuestionAudio(target) },
+                    onClick = { onAskQuestionAudio(currentTarget) },
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = SunnyAmber),
                     modifier = Modifier.height(54.dp)
@@ -144,7 +145,7 @@ fun QuizScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe lại: ${target.en}?",
+                        text = if (stage == AgeStage.STAGE_4_5) "Nghe lại" else "Nghe lại: ${currentTarget.en}?",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = SunnyBrown
@@ -187,28 +188,33 @@ fun QuizScreen(
                             }
                             VocabVisualCard(
                                 emoji = option.iconEmoji,
+                                imageAssetPath = option.localImage.ifBlank { "images/${option.id}.webp" },
                                 baseColor = parseHexColor(option.bgColor),
                                 title = if (stage == AgeStage.STAGE_8_10) option.en else null,
                                 emojiSize = 76.sp,
-                                glowCircleSize = 114.dp,
+                                glowCircleSize = 124.dp,
                                 cornerRadius = 30.dp,
                                 feedbackState = fbState,
                                 retryTrigger = if (retryId == option.id) retryCounter else 0,
                                 onClick = {
                                     if (locked) return@VocabVisualCard
-                                    if (option.id == target.id) {
+                                    if (option.id == currentTarget.id) {
                                         locked = true
                                         celebratingId = option.id
                                         showConfetti = true
-                                        onCorrectAnswer(target)
+                                        mixer.recordCorrect(currentTarget.id)
+                                        val nextTarget = mixer.nextQuestion()
+                                        onCorrectAnswer(currentTarget, nextTarget)
                                         scope.launch {
                                             delay(1100L)
+                                            currentTarget = nextTarget
                                             questionIndex++
                                         }
                                     } else {
                                         retryId = option.id
                                         retryCounter++
-                                        onWrongAnswer(target)
+                                        mixer.recordIncorrect(currentTarget.id)
+                                        onWrongAnswer(currentTarget)
                                     }
                                 },
                                 modifier = Modifier

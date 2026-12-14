@@ -128,7 +128,7 @@ fun ParentDashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                KpiCard("Từ đã quen", "$familiarCount / 130", "📚", Modifier.weight(1f))
+                KpiCard("Từ đã quen", "$familiarCount / 200", "📚", Modifier.weight(1f))
                 KpiCard("Học hôm nay", "${todayDurationSec / 60} phút", "⏱️", Modifier.weight(1f))
                 KpiCard("Chuỗi ngày", "${profile.streakDays} ngày", "🔥", Modifier.weight(1f))
                 KpiCard("Tổng sao", "${profile.stars} ⭐", "🌟", Modifier.weight(1f))
@@ -183,7 +183,7 @@ fun ParentDashboardScreen(
             }
         }
 
-        // Audio Speed & Pause Sliders
+        // Audio Speed, BGM Volume, Online Voice & Pause Sliders
         item {
             Surface(
                 shape = RoundedCornerShape(24.dp),
@@ -198,7 +198,7 @@ fun ParentDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🔊 Tốc độ giọng & Khoảng nghỉ",
+                            text = "🔊 Giọng nói, Nhạc nền & Khoảng nghỉ",
                             style = MaterialTheme.typography.titleLarge,
                             color = SunnyBrown
                         )
@@ -208,6 +208,20 @@ fun ParentDashboardScreen(
                         ) {
                             Text("▶ Nghe thử chuỗi mẫu", color = SunnyBrown, fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FilterChip(
+                            selected = profile.useOnlineVoice,
+                            onClick = { onUpdateProfile(profile.copy(useOnlineVoice = true)) },
+                            label = { Text("🌐 Giọng tự nhiên Online + Offline") }
+                        )
+                        FilterChip(
+                            selected = !profile.useOnlineVoice,
+                            onClick = { onUpdateProfile(profile.copy(useOnlineVoice = false)) },
+                            label = { Text("📴 Chỉ giọng Offline") }
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -223,6 +237,13 @@ fun ParentDashboardScreen(
                         value = profile.viSpeed,
                         onValueChange = { onUpdateProfile(profile.copy(viSpeed = (it * 20).roundToInt() / 20f)) },
                         valueRange = 0.75f..1.2f
+                    )
+
+                    Text("Âm lượng nhạc nền: ${(profile.bgmVolume * 200).roundToInt()}%")
+                    Slider(
+                        value = profile.bgmVolume,
+                        onValueChange = { onUpdateProfile(profile.copy(bgmVolume = (it * 20).roundToInt() / 20f)) },
+                        valueRange = 0f..0.4f
                     )
 
                     Text("Khoảng nghỉ giữa câu: ${profile.pauseMs} ms")

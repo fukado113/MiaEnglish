@@ -16,7 +16,9 @@ data class UserProfileEntity(
     val lastActiveDate: String = "",
     val plantedFlowers: Int = 0,
     val unlockedAccessoriesJson: String = "[\"bow_pink\"]",
-    val equippedAccessoriesJson: String = "[\"bow_pink\"]"
+    val equippedAccessoriesJson: String = "[\"bow_pink\"]",
+    val bgmVolume: Float = 0.15f,
+    val useOnlineVoice: Boolean = true
 )
 
 @Entity(tableName = "user_mastery")

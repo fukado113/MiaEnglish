@@ -36,9 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.mia.sunnyenglish.data.content.LessonItem
 import com.mia.sunnyenglish.data.content.TopicInfo
 import com.mia.sunnyenglish.domain.AgeStage
@@ -112,6 +115,7 @@ fun ExploreScreen(
                     items(topicItems, key = { it.id }) { item ->
                         VocabVisualCard(
                             emoji = item.iconEmoji,
+                            imageAssetPath = item.localImage.ifBlank { "images/${item.id}.webp" },
                             baseColor = parseHexColor(item.bgColor),
                             title = if (stage != AgeStage.STAGE_4_5) item.en else null,
                             emojiSize = 52.sp,
@@ -140,6 +144,7 @@ fun ExploreScreen(
                 items(topics, key = { it.id }) { topic ->
                     VocabVisualCard(
                         emoji = topic.iconEmoji,
+                        imageAssetPath = "images/${topic.id}.webp",
                         baseColor = parseHexColor(topic.bgColor),
                         title = topic.titleVi,
                         subtitle = if (stage != AgeStage.STAGE_4_5) topic.titleEn else null,
@@ -201,7 +206,7 @@ private fun WordDetailView(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(148.dp)
+                        .size(156.dp)
                         .background(
                             Brush.radialGradient(
                                 listOf(Color.White, Color.White.copy(alpha = 0.3f), Color.Transparent)
@@ -209,7 +214,15 @@ private fun WordDetailView(
                             CircleShape
                         )
                 ) {
-                    Text(text = item.iconEmoji, fontSize = 98.sp)
+                    val imgPath = item.localImage.ifBlank { "images/${item.id}.webp" }
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data("file:///android_asset/$imgPath")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = item.en,
+                        modifier = Modifier.size(124.dp)
+                    )
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

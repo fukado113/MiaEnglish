@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.mia.sunnyenglish.data.content.LessonItem
 import com.mia.sunnyenglish.domain.AgeStage
 import com.mia.sunnyenglish.speech.GradeOutcome
@@ -121,7 +123,15 @@ fun SpeakScreen(
             ) {
                 // Top word/sentence card
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = currentItem.iconEmoji, fontSize = 86.sp)
+                    val imgPath = currentItem.localImage.ifBlank { "images/${currentItem.id}.webp" }
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data("file:///android_asset/$imgPath")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = currentItem.en,
+                        modifier = Modifier.size(116.dp)
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (stage == AgeStage.STAGE_8_10) currentItem.sentence else currentItem.en,

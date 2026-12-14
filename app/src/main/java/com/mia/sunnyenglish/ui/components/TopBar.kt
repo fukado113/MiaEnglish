@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -36,9 +38,11 @@ import com.mia.sunnyenglish.ui.theme.SunnyBrown
 fun TopBar(
     title: String,
     stars: Int,
+    isBgmMuted: Boolean,
     showBack: Boolean,
     showTitleText: Boolean,
     onBack: () -> Unit,
+    onToggleBgm: () -> Unit,
     onGoodbyeClick: () -> Unit,
     onParentGateClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -82,7 +86,7 @@ fun TopBar(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Star Counter Pill
             Surface(
@@ -108,6 +112,23 @@ fun TopBar(
                         color = SunnyBrown
                     )
                 }
+            }
+
+            // Quick BGM Mute/Unmute Button
+            FilledTonalIconButton(
+                onClick = onToggleBgm,
+                modifier = Modifier.size(50.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (isBgmMuted) Color(0xFFEEEEEE) else Color(0xFFFFF3E0),
+                    contentColor = SunnyBrown
+                )
+            ) {
+                Icon(
+                    imageVector = if (isBgmMuted) Icons.Filled.MusicOff else Icons.Filled.MusicNote,
+                    contentDescription = "Nhạc nền",
+                    modifier = Modifier.size(25.dp)
+                )
             }
 
             // Sleep / Goodbye Button

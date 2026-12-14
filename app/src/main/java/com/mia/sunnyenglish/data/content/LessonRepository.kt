@@ -30,7 +30,8 @@ data class LessonItem(
     val sentence: String,
     val bgColor: String,
     val iconEmoji: String,
-    val audioEn: String
+    val audioEn: String,
+    val localImage: String = ""
 ) {
     val audioSentence: String
         get() = "audio/en/${id}_sent.ogg"
