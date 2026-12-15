@@ -357,25 +357,88 @@ fun QuizScreen(
     }
 }
 
+private data class ConfettiPiece(
+    val startX: Float,
+    val velocityX: Float,
+    val velocityY: Float,
+    val size: Float,
+    val color: Color,
+    val isRect: Boolean,
+    val spinSpeed: Float
+)
+
 @Composable
 fun ConfettiOverlay(modifier: Modifier = Modifier) {
-    val particles = remember {
-        val colors = listOf(SunnyAmber, SunnyGreen, SunnyCoral, SunnySky, Color(0xFFE91E63))
-        List(48) {
-            Triple(
-                Random.nextFloat(),
-                Random.nextFloat(),
-                colors[it % colors.size]
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 1250,
+                easing = androidx.compose.animation.core.LinearEasing
+            )
+        )
+    }
+
+    val pieces = remember {
+        val colors = listOf(
+            SunnyAmber,
+            SunnyGreen,
+            SunnyCoral,
+            SunnySky,
+            Color(0xFFE91E63),
+            Color(0xFFAB47BC)
+        )
+        List(56) { idx ->
+            val angle = Random.nextDouble(-Math.PI * 0.92, -Math.PI * 0.08)
+            val speed = Random.nextFloat() * 0.65f + 0.35f
+            ConfettiPiece(
+                startX = 0.5f + (Random.nextFloat() - 0.5f) * 0.25f,
+                velocityX = (kotlin.math.cos(angle) * speed).toFloat(),
+                velocityY = (kotlin.math.sin(angle) * speed * 1.15f).toFloat(),
+                size = Random.nextFloat() * 10f + 8f,
+                color = colors[idx % colors.size],
+                isRect = idx % 2 == 0,
+                spinSpeed = (Random.nextFloat() - 0.5f) * 540f
             )
         }
     }
+
+    val t = progress.value
+    val alpha = (1f - (t * t * 0.85f)).coerceIn(0f, 1f)
+
     Canvas(modifier = modifier) {
-        particles.forEach { (rx, ry, color) ->
-            drawCircle(
-                color = color.copy(alpha = 0.85f),
-                radius = 12f,
-                center = Offset(size.width * rx, size.height * ry)
-            )
+        val w = size.width
+        val h = size.height
+        val gravity = 1.45f
+
+        pieces.forEach { p ->
+            val cx = (p.startX + p.velocityX * t) * w
+            val cy = (0.55f + p.velocityY * t + 0.5f * gravity * t * t) * h
+            if (cy in -40f..(h + 40f)) {
+                if (p.isRect) {
+                    androidx.compose.ui.graphics.drawscope.withTransform(
+                        transformBlock = {
+                            translate(left = cx, top = cy)
+                            rotate(degrees = p.spinSpeed * t, pivot = Offset.Zero)
+                        }
+                    ) {
+                        drawRect(
+                            color = p.color.copy(alpha = alpha),
+                            topLeft = Offset(-p.size / 2f, -p.size * 0.35f),
+                            size = androidx.compose.ui.geometry.Size(p.size, p.size * 0.7f)
+                        )
+                    }
+                } else {
+                    drawCircle(
+                        color = p.color.copy(alpha = alpha),
+                        radius = p.size * 0.45f,
+                        center = Offset(cx, cy)
+                    )
+                }
+            }
         }
     }
 }

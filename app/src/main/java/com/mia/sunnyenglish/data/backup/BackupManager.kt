@@ -21,7 +21,10 @@ data class BackupProfileDto(
     val lastActiveDate: String,
     val plantedFlowers: Int,
     val unlockedAccessoriesJson: String,
-    val equippedAccessoriesJson: String
+    val equippedAccessoriesJson: String,
+    val bgmVolume: Float = 0.15f,
+    val useOnlineVoice: Boolean = true,
+    val unlockedStickersJson: String = "[]"
 )
 
 @Serializable
@@ -54,7 +57,7 @@ data class BackupSessionLogDto(
 
 @Serializable
 data class MiaBackupPayload(
-    val version: Int = 1,
+    val version: Int = 2,
     val exportedAt: Long = System.currentTimeMillis(),
     val profile: BackupProfileDto,
     val mastery: List<BackupMasteryDto>,
@@ -89,7 +92,10 @@ class BackupManager(private val db: AppDatabase) {
                 lastActiveDate = profile.lastActiveDate,
                 plantedFlowers = profile.plantedFlowers,
                 unlockedAccessoriesJson = profile.unlockedAccessoriesJson,
-                equippedAccessoriesJson = profile.equippedAccessoriesJson
+                equippedAccessoriesJson = profile.equippedAccessoriesJson,
+                bgmVolume = profile.bgmVolume,
+                useOnlineVoice = profile.useOnlineVoice,
+                unlockedStickersJson = profile.unlockedStickersJson
             ),
             mastery = mastery.map {
                 BackupMasteryDto(
@@ -139,7 +145,10 @@ class BackupManager(private val db: AppDatabase) {
                 lastActiveDate = p.lastActiveDate,
                 plantedFlowers = p.plantedFlowers,
                 unlockedAccessoriesJson = p.unlockedAccessoriesJson,
-                equippedAccessoriesJson = p.equippedAccessoriesJson
+                equippedAccessoriesJson = p.equippedAccessoriesJson,
+                bgmVolume = p.bgmVolume,
+                useOnlineVoice = p.useOnlineVoice,
+                unlockedStickersJson = p.unlockedStickersJson
             )
         )
         db.userMasteryDao().clearAll()

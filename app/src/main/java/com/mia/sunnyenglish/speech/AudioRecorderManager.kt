@@ -157,7 +157,21 @@ class AudioRecorderManager(private val context: Context) {
 
         writeWavFile(outFile, pcmData)
         writeWavFile(lastFile, pcmData)
+        cleanupOldRecordings(dir, maxKeep = 25)
         return outFile
+    }
+
+    private fun cleanupOldRecordings(dir: File, maxKeep: Int) {
+        runCatching {
+            val attempts = dir.listFiles { f ->
+                f.isFile && f.name.startsWith("attempt_") && f.name.endsWith(".wav")
+            } ?: return
+            if (attempts.size > maxKeep) {
+                attempts.sortedByDescending { it.lastModified() }
+                    .drop(maxKeep)
+                    .forEach { it.delete() }
+            }
+        }
     }
 
     private fun writeWavFile(file: File, pcmData: ByteArray) {

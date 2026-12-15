@@ -851,7 +851,8 @@ private fun MiaSunnyApp(
                                         )
                                     }
                                 }
-                            }
+                            },
+                            onFlowerTap = { sfxPlayer.playPop() }
                         )
 
                         AppScreen.PARENT_DASHBOARD -> ParentDashboardScreen(

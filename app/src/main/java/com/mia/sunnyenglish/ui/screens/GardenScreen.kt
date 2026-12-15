@@ -1,7 +1,21 @@
 package com.mia.sunnyenglish.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,21 +26,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mia.sunnyenglish.ui.theme.SunnyAmber
+import com.mia.sunnyenglish.ui.components.Toy3DButton
 import com.mia.sunnyenglish.ui.theme.SunnyBrown
 import com.mia.sunnyenglish.ui.theme.SunnyCoral
 import com.mia.sunnyenglish.ui.theme.SunnyGreen
@@ -82,6 +102,7 @@ fun GardenScreen(
     onPlantFlower: () -> Unit,
     onUnlockOrToggleAccessory: (BearAccessory) -> Unit,
     onOpenMysteryGiftBox: () -> Unit,
+    onFlowerTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val flowerEmojis = listOf("🌸", "🌻", "🌷", "🌼", "🌺", "🌹")
@@ -92,7 +113,97 @@ fun GardenScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Sunny Bear Wardrobe (8 accessories)
+        // 1. Interactive Meadow: MiA's Flower Garden
+        item {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = Color.Transparent,
+                shadowElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFFE1F5FE), // Soft sky
+                                    Color(0xFFF1F8E9), // Horizon
+                                    Color(0xFFC8E6C9)  // Meadow grass
+                                )
+                            )
+                        )
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "🌿 Vườn hoa của MiA ($plantedFlowers bông)",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = SunnyBrown
+                            )
+                            Text(
+                                text = if (plantedFlowers > 0) "Chạm vào từng bông hoa để hoa nhảy múa nhé!" else "Kiếm sao để trồng khu vườn rực rỡ nào!",
+                                fontSize = 13.sp,
+                                color = SunnyBrown.copy(alpha = 0.75f)
+                            )
+                        }
+                        Toy3DButton(
+                            onClick = onPlantFlower,
+                            enabled = stars >= 2,
+                            containerColor = SunnyGreen,
+                            shadowColor = Color(0xFF2E7D32),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "🌱 Trồng hoa (⭐ 2)",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    if (plantedFlowers == 0) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(84.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.White.copy(alpha = 0.55f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "☀️ Bãi cỏ đang chờ bông hoa đầu tiên của MiA...",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SunnyBrown.copy(alpha = 0.8f)
+                            )
+                        }
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp)
+                        ) {
+                            items((0 until plantedFlowers).toList()) { idx ->
+                                InteractiveMeadowFlower(
+                                    emoji = flowerEmojis[idx % flowerEmojis.size],
+                                    seedIndex = idx,
+                                    onTap = onFlowerTap
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Sunny Bear Wardrobe (8 accessories)
         item {
             Surface(
                 shape = RoundedCornerShape(26.dp),
@@ -151,7 +262,7 @@ fun GardenScreen(
             }
         }
 
-        // 2. Mystery Gift Box & Sticker Album
+        // 3. Mystery Gift Box & Sticker Album
         item {
             Surface(
                 shape = RoundedCornerShape(26.dp),
@@ -165,7 +276,7 @@ fun GardenScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "🎁 Hộp Quà Bí Mật & Sticker (${unlockedStickers.size}/${MYSTERY_STICKERS.size})",
                                 style = MaterialTheme.typography.titleLarge,
@@ -180,17 +291,18 @@ fun GardenScreen(
                                 )
                             }
                         }
-                        Button(
+                        Toy3DButton(
                             onClick = onOpenMysteryGiftBox,
                             enabled = stars >= 10 && unlockedStickers.size < MYSTERY_STICKERS.size,
-                            shape = RoundedCornerShape(22.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SunnyCoral)
+                            containerColor = SunnyCoral,
+                            shadowColor = Color(0xFFD84315),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                         ) {
                             Text(
                                 text = if (unlockedStickers.size >= MYSTERY_STICKERS.size) "Đã đủ bộ! 🎉" else "🎁 Mở Quà (⭐ 10)",
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = Color.White,
-                                fontSize = 16.sp
+                                fontSize = 15.sp
                             )
                         }
                     }
@@ -225,7 +337,7 @@ fun GardenScreen(
             }
         }
 
-        // 3. Achievement Badges
+        // 4. Achievement Badges
         item {
             val badges = listOf(
                 Triple("🏅", "Bé Chăm Chỉ", familiarCount >= 5),
@@ -275,68 +387,68 @@ fun GardenScreen(
                 }
             }
         }
+    }
+}
 
-        // 4. MiA's Flower Garden
-        item {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = Color(0xFFE8F5E9),
-                shadowElevation = 3.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "🌿 Vườn hoa của MiA ($plantedFlowers bông)",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = SunnyBrown
-                        )
-                        Button(
-                            onClick = onPlantFlower,
-                            enabled = stars >= 2,
-                            shape = RoundedCornerShape(22.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SunnyGreen)
-                        ) {
-                            Text(
-                                text = "🌱 Trồng hoa (⭐ 2)",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    }
+@Composable
+private fun InteractiveMeadowFlower(
+    emoji: String,
+    seedIndex: Int,
+    onTap: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "flower_sway_$seedIndex")
+    val swayAngle by infiniteTransition.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 1400 + (seedIndex % 4) * 220,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "sway"
+    )
 
-                    if (plantedFlowers == 0) {
-                        Text(
-                            text = "Hãy học thật vui để kiếm sao và trồng những bông hoa xinh nhé!",
-                            fontSize = 16.sp,
-                            color = SunnyBrown.copy(alpha = 0.8f)
-                        )
-                    } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items((0 until plantedFlowers).toList()) { idx ->
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = Color.White.copy(alpha = 0.85f)
-                                ) {
-                                    Text(
-                                        text = flowerEmojis[idx % flowerEmojis.size],
-                                        fontSize = 44.sp,
-                                        modifier = Modifier.padding(10.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+    var tapTick by remember { mutableIntStateOf(0) }
+    val bounceScale = remember { Animatable(1f) }
+    LaunchedEffect(tapTick) {
+        if (tapTick > 0) {
+            bounceScale.animateTo(1.28f, animationSpec = tween(90))
+            bounceScale.animateTo(
+                1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
         }
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White.copy(alpha = 0.78f),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .graphicsLayer {
+                rotationZ = swayAngle
+                scaleX = bounceScale.value
+                scaleY = bounceScale.value
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) {
+                tapTick++
+                onTap()
+            }
+    ) {
+        Text(
+            text = emoji,
+            fontSize = 46.sp,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        )
     }
 }
