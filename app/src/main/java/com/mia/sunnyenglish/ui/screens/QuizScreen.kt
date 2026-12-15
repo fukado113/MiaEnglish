@@ -1,5 +1,8 @@
 package com.mia.sunnyenglish.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +58,8 @@ import com.mia.sunnyenglish.ui.theme.SunnyGreen
 import com.mia.sunnyenglish.ui.theme.SunnySky
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 /**
@@ -369,15 +376,15 @@ private data class ConfettiPiece(
 
 @Composable
 fun ConfettiOverlay(modifier: Modifier = Modifier) {
-    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val progress = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.tween(
+            animationSpec = tween(
                 durationMillis = 1250,
-                easing = androidx.compose.animation.core.LinearEasing
+                easing = LinearEasing
             )
         )
     }
@@ -396,8 +403,8 @@ fun ConfettiOverlay(modifier: Modifier = Modifier) {
             val speed = Random.nextFloat() * 0.65f + 0.35f
             ConfettiPiece(
                 startX = 0.5f + (Random.nextFloat() - 0.5f) * 0.25f,
-                velocityX = (kotlin.math.cos(angle) * speed).toFloat(),
-                velocityY = (kotlin.math.sin(angle) * speed * 1.15f).toFloat(),
+                velocityX = (cos(angle) * speed).toFloat(),
+                velocityY = (sin(angle) * speed * 1.15f).toFloat(),
                 size = Random.nextFloat() * 10f + 8f,
                 color = colors[idx % colors.size],
                 isRect = idx % 2 == 0,
@@ -419,16 +426,14 @@ fun ConfettiOverlay(modifier: Modifier = Modifier) {
             val cy = (0.55f + p.velocityY * t + 0.5f * gravity * t * t) * h
             if (cy in -40f..(h + 40f)) {
                 if (p.isRect) {
-                    androidx.compose.ui.graphics.drawscope.withTransform(
-                        transformBlock = {
-                            translate(left = cx, top = cy)
-                            rotate(degrees = p.spinSpeed * t, pivot = Offset.Zero)
-                        }
-                    ) {
+                    withTransform({
+                        translate(left = cx, top = cy)
+                        rotate(degrees = p.spinSpeed * t, pivot = Offset.Zero)
+                    }) {
                         drawRect(
                             color = p.color.copy(alpha = alpha),
                             topLeft = Offset(-p.size / 2f, -p.size * 0.35f),
-                            size = androidx.compose.ui.geometry.Size(p.size, p.size * 0.7f)
+                            size = Size(p.size, p.size * 0.7f)
                         )
                     }
                 } else {
